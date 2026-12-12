@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout | Zama</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
+    .delivery-option { transition: border-color .2s ease, background .2s ease; }
+    .delivery-option:has(input:checked) { border-color: #111827; background: #f9fafb; }
+    .form-input { width: 100%; padding: 12px 15px; border: 1px solid #d1d5db; border-radius: 9px; font-size: 14px; outline: none; transition: border-color .2s ease; }
+    .form-input:focus { border-color: #111827; }
+  </style>
+</head>
+
+<body class="bg-white text-gray-900 antialiased min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-50 w-full pt-3 pb-3 px-4 bg-white/95 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto">
+      <nav class="bg-white border border-gray-100 rounded-full px-5 sm:px-6 py-3.5 shadow-md flex items-center justify-between">
+        <a href="index.html" class="flex items-center pl-1 sm:pl-2" aria-label="Zama home"><img src="Zama-logo.png" alt="Zama" class="h-9 w-auto object-contain"></a>
+
+        <div class="hidden md:flex items-center space-x-8 text-sm font-medium text-gray-600">
+          <a href="index.html" class="hover:text-gray-900 transition">Home</a>
+          <a href="ShopPage.html" class="hover:text-gray-900 transition">Shop</a>
+          <a href="ContactUs.html" class="hover:text-gray-900 transition">Contact Us</a>
+        </div>
+
+        <a href="Cart.html" aria-label="Shopping Cart" class="relative flex items-center gap-2 text-sm font-medium text-gray-800 hover:text-black transition pr-1 sm:pr-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l2.1 11.1a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L21 7H6" />
+            <circle cx="10" cy="20" r="1" />
+            <circle cx="18" cy="20" r="1" />
+          </svg>
+          <span class="hidden sm:inline">Cart</span>
+          <span id="cart-count" class="min-w-5 h-5 px-1 rounded-full bg-sky-200 text-sky-950 text-[10px] flex items-center justify-center">0</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CHECKOUT -->
+  <main class="flex-grow max-w-6xl w-full mx-auto px-6 py-10 sm:py-14">
+
+    <section class="mb-9">
+      <p class="text-xs font-semibold tracking-[0.2em] uppercase text-gray-400">Almost there</p>
+      <h1 class="font-serif-display text-4xl sm:text-5xl font-semibold text-gray-900 mt-2">Checkout</h1>
+      <p class="text-sm text-gray-500 mt-3">Complete your details to arrange your order.</p>
+    </section>
+
+    <!-- EMPTY CART MESSAGE -->
+    <section id="empty-checkout" class="hidden border border-gray-200 rounded-2xl px-6 py-16 text-center">
+      <h2 class="font-serif-display text-2xl font-medium">Your cart is empty</h2>
+      <p class="text-sm text-gray-500 mt-2">Add some products before proceeding to checkout.</p>
+      <a href="ShopPage.html" class="inline-flex mt-6 px-6 py-3 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">Explore the shop</a>
+    </section>
+
+    <!-- CHECKOUT CONTENT -->
+    <div id="checkout-content" class="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-10 items-start">
+
+      <!-- CUSTOMER FORM -->
+      <section class="lg:col-span-2">
+        <form id="checkout-form" class="space-y-9">
+
+          <!-- CONTACT INFORMATION -->
+          <div class="border border-gray-200 rounded-2xl p-6 sm:p-8">
+            <div class="mb-6">
+              <p class="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">Step 01</p>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-semibold mt-2">Contact Information</h2>
+              <p class="text-sm text-gray-500 mt-2 leading-relaxed">Please provide your contact information so we can reach you regarding your order.</p>
+            </div>
+
+            <div class="bg-gray-50 border border-gray-200 rounded-xl px-4 py-4 mb-6">
+              <p class="text-xs text-gray-600 leading-relaxed">
+                <strong class="text-gray-900">Important:</strong>
+                Please ensure that the contact details you provide are currently accessible. We may need to contact you to confirm your order and arrange delivery or collection.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label class="block text-sm font-medium mb-2">First Name *</label>
+                <input type="text" name="firstName" required autocomplete="given-name" placeholder="First name" class="form-input">
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium mb-2">Last Name *</label>
+                <input type="text" name="lastName" required autocomplete="family-name" placeholder="Last name" class="form-input">
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium mb-2">Email Address (optional)</label>
+                <input type="email" name="email" autocomplete="email" placeholder="example@email.com" class="form-input">
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium mb-2">Phone Number *</label>
+                <input type="tel" name="phone" required autocomplete="tel" placeholder="+263 ..." class="form-input">
+              </div>
+            </div>
+          </div>
+
+          <!-- DELIVERY METHOD -->
+          <div class="border border-gray-200 rounded-2xl p-6 sm:p-8">
+            <div class="mb-6">
+              <p class="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">Step 02</p>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-semibold mt-2">Delivery Method</h2>
+              <p class="text-sm text-gray-500 mt-2">Choose how you would like to receive your order.</p>
+            </div>
+
+            <div class="space-y-3">
+              <label class="delivery-option flex items-start gap-4 border border-gray-200 rounded-xl p-4 cursor-pointer">
+                <input type="radio" name="delivery" value="Pickup" required class="mt-1 accent-gray-900">
+                <div class="flex-grow">
+                  <div class="flex items-center gap-2"><span class="font-medium text-sm">Pickup</span></div>
+                  <p class="text-xs text-gray-500 mt-1">Collect your order from an agreed pickup location.</p>
+                </div>
+              </label>
+
+              <label class="delivery-option flex items-start gap-4 border border-gray-200 rounded-xl p-4 cursor-pointer">
+                <input type="radio" name="delivery" value="Meet Up" class="mt-1 accent-gray-900">
+                <div class="flex-grow">
+                  <span class="font-medium text-sm">Meet Up</span>
+                  <p class="text-xs text-gray-500 mt-1">Arrange a convenient meeting point with us.</p>
+                </div>
+              </label>
+
+              <label class="delivery-option flex items-start gap-4 border border-gray-200 rounded-xl p-4 cursor-pointer">
+                <input type="radio" name="delivery" value="Door Delivery" class="mt-1 accent-gray-900">
+                <div class="flex-grow">
+                  <span class="font-medium text-sm">Door Delivery</span>
+                  <p class="text-xs text-gray-500 mt-1">Have your order delivered to your preferred location.</p>
+                </div>
+              </label>
+            </div>
+
+            <!-- OPTIONAL DELIVERY LOCATION -->
+            <div id="address-section" class="hidden mt-7 pt-7 border-t border-gray-200">
+              <h3 class="font-semibold text-sm">Delivery Location</h3>
+              <p class="text-xs text-gray-500 mt-2 mb-5 leading-relaxed">
+                Help us find your location. You can provide an address, suburb, landmark or directions. All location details below are optional.
+              </p>
+
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-sm font-medium mb-2">Street Address <span class="text-xs text-gray-400 font-normal">(Optional)</span></label>
+                  <input type="text" name="address" autocomplete="street-address" placeholder="Street address" class="form-input">
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium mb-2">Suburb / Area <span class="text-xs text-gray-400 font-normal">(Optional)</span></label>
+                  <input type="text" name="suburb" placeholder="e.g. Borrowdale, Harare" class="form-input">
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium mb-2">Directions / Landmarks <span class="text-xs text-gray-400 font-normal">(Optional)</span></label>
+                  <textarea name="directions" rows="3" placeholder="Provide nearby landmarks or directions to help us locate you." class="form-input resize-none"></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PAYMENT METHOD -->
+          <div class="border border-gray-200 rounded-2xl p-6 sm:p-8">
+            <div class="mb-6">
+              <p class="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">Step 03</p>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-semibold mt-2">Payment Method</h2>
+            </div>
+
+            <div class="border border-gray-900 rounded-xl p-5 bg-gray-50 flex items-center gap-4">
+              <input type="radio" name="payment" value="Pay on Delivery" checked disabled class="accent-gray-900">
+              <div>
+                <p class="font-medium text-sm">Pay on Delivery</p>
+                <p class="text-xs text-gray-500 mt-1">Pay when you receive or collect your order.</p>
+              </div>
+              <span class="ml-auto text-xs font-medium text-gray-500">Selected</span>
+            </div>
+          </div>
+
+          <!-- PLACE ORDER -->
+          <button id="place-order-btn" type="submit" class="w-full bg-gray-900 text-white py-4 rounded-full text-sm font-medium hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm">
+            Place Order
+          </button>
+
+          <p id="checkout-message" class="hidden text-sm text-center text-red-600" role="status"></p>
+        </form>
+      </section>
+
+      <!-- ORDER SUMMARY -->
+      <aside class="border border-gray-200 rounded-2xl p-6 sm:p-7 lg:sticky lg:top-6">
+        <h2 class="font-serif-display text-2xl font-semibold">Order Summary</h2>
+        <p class="text-xs text-gray-500 mt-2">Review your selected products.</p>
+
+        <div id="order-items" class="divide-y divide-gray-100 mt-6">
+          <p class="text-sm text-gray-400 py-4">Loading your cart...</p>
+        </div>
+
+        <div class="border-t border-gray-200 mt-6 pt-5 space-y-4">
+          <div class="flex justify-between text-sm text-gray-600">
+            <span>Items</span>
+            <span id="summary-count">0</span>
+          </div>
+
+          <div class="flex justify-between text-sm text-gray-600">
+            <span>Subtotal</span>
+            <span id="subtotal">$0.00</span>
+          </div>
+
+          <div class="flex justify-between text-sm text-gray-600">
+            <span>Service fee</span>
+            <span id="checkout-service-fee">$0.00</span>
+          </div>
+        </div>
+
+        <div class="border-t border-gray-200 mt-6 pt-5">
+          <div class="flex justify-between items-center">
+            <span class="font-semibold">Total</span>
+            <span id="total" class="text-xl font-semibold tabular-nums">$0.00</span>
+          </div>
+          <p id="checkout-city-label" class="text-xs text-gray-400 mt-3 leading-relaxed"></p>
+        </div>
+
+        <a href="Cart.html" class="block text-center text-sm text-gray-600 underline underline-offset-4 hover:text-black mt-7">
+          Return to cart
+        </a>
+      </aside>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-[#e9ecef] text-gray-700 mt-16">
+    <div class="max-w-6xl mx-auto px-6 py-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <a href="index.html" class="font-serif-display text-xl font-semibold text-gray-900">Zama</a>
+      <div class="flex gap-6 text-sm">
+        <a href="index.html" class="hover:text-gray-900">Home</a>
+        <a href="ShopPage.html" class="hover:text-gray-900">Shop</a>
+        <a href="ContactUs.html" class="hover:text-gray-900">Contact Us</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const CART_KEY = "zama_cart_v1";
+    const LOCATION_STORAGE_KEY = "zama_delivery_location_v1";
+    const DEFAULT_FEES = { mutare: 5, harare: 5, bulawayo: 5, other: 5 };
+
+    let liveInventory = [];
+    let liveFees = { ...DEFAULT_FEES };
+    let orderCompleted = false;
+    let isPlacingOrder = false;
+
+    const checkoutForm = document.getElementById("checkout-form");
+    const orderItemsElement = document.getElementById("order-items");
+    const addressSection = document.getElementById("address-section");
+    const checkoutContent = document.getElementById("checkout-content");
+    const emptyCheckout = document.getElementById("empty-checkout");
+    const checkoutMessage = document.getElementById("checkout-message");
+    const submitBtn = document.getElementById("place-order-btn");
+
+    function readStorage(key, fallback) {
+      try {
+        const value = localStorage.getItem(key);
+        return value ? JSON.parse(value) : fallback;
+      } catch (error) {
+        return fallback;
+      }
+    }
+
+    function getCart() {
+      const cart = readStorage(CART_KEY, []);
+      return Array.isArray(cart) ? cart : [];
+    }
+
+    function getLocation() {
+      return readStorage(LOCATION_STORAGE_KEY, {});
+    }
+
+    function getServiceFee() {
+      const location = getLocation();
+      return location.city && Object.prototype.hasOwnProperty.call(liveFees, location.city)
+        ? liveFees[location.city]
+        : 0;
+    }
+
+    function formatPrice(value) {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD"
+      }).format(Number(value) || 0);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function getImage(product) {
+      if (product.image) return product.image;
+      if (Array.isArray(product.images) && product.images[0]) return product.images[0];
+      if (product.image_url) return product.image_url;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="#f3f4f6"/></svg>'
+      );
+    }
+
+    function resolveProduct(cartItem) {
+      const live = liveInventory.find(p => String(p.id) === String(cartItem.productId));
+      if (live) return live;
+      if (cartItem.name) {
+        return {
+          id: cartItem.productId,
+          name: cartItem.name,
+          category: cartItem.category || "",
+          price: Number(cartItem.price) || 0,
+          stock: Number(cartItem.stock) || 99,
+          image: cartItem.image || "",
+          active: true
+        };
+      }
+      return null;
+    }
+
+    function resetPlaceOrderButton() {
+      isPlacingOrder = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Place Order";
+    }
+
+    async function loadLiveCheckoutData() {
+      renderCheckout();
+
+      try {
+        if (!window.zamaDb) return;
+
+        const [prodRes, feeRes] = await Promise.all([
+          window.zamaDb.from("products").select("*"),
+          window.zamaDb.from("delivery_fees").select("*")
+        ]);
+
+        if (!prodRes.error && Array.isArray(prodRes.data)) {
+          liveInventory = prodRes.data.map(p => ({
+            ...p,
+            images: Array.isArray(p.images) && p.images.length ? p.images : (p.image_url ? [p.image_url] : [])
+          }));
+        }
+
+        if (!feeRes.error && Array.isArray(feeRes.data)) {
+          feeRes.data.forEach(row => {
+            const key = String(row.city || "").trim().toLowerCase();
+            if (Object.prototype.hasOwnProperty.call(liveFees, key)) {
+              liveFees[key] = Number(row.fee) || 0;
+            }
+          });
+        }
+
+        renderCheckout();
+      } catch (err) {
+        console.error("Checkout sync error:", err);
+      }
+    }
+
+    function renderCheckout() {
+      if (orderCompleted) return;
+
+      let cart = getCart();
+
+      if (liveInventory.length > 0) {
+        cart = cart.filter(item => {
+          const product = liveInventory.find(p => String(p.id) === String(item.productId));
+          return product && product.active !== false && Number(item.quantity) > 0 && Number(product.stock) > 0;
+        }).map(item => {
+          const product = liveInventory.find(p => String(p.id) === String(item.productId));
+          return {
+            ...item,
+            name: product.name,
+            category: product.category || "",
+            price: Number(product.price) || 0,
+            stock: Number(product.stock) || 0,
+            image: getImage(product),
+            quantity: Math.min(Number(item.quantity) || 1, Number(product.stock))
+          };
+        }).filter(item => item.quantity > 0);
+
+        localStorage.setItem(CART_KEY, JSON.stringify(cart));
+      }
+
+      const validItems = cart.map(item => ({ item, product: resolveProduct(item) })).filter(entry => entry.product);
+      const totalQuantity = validItems.reduce((sum, entry) => sum + Number(entry.item.quantity || 0), 0);
+
+      document.getElementById("cart-count").textContent = totalQuantity;
+      document.getElementById("summary-count").textContent = totalQuantity;
+
+      if (validItems.length === 0) {
+        checkoutContent.classList.add("hidden");
+        emptyCheckout.classList.remove("hidden");
+        return;
+      }
+
+      checkoutContent.classList.remove("hidden");
+      emptyCheckout.classList.add("hidden");
+
+      let subtotal = 0;
+
+      orderItemsElement.innerHTML = validItems.map(({ item, product }) => {
+        const quantity = Number(item.quantity);
+        const price = Number(product.price) || 0;
+        const lineTotal = price * quantity;
+        subtotal += lineTotal;
+
+        return `
+          <div class="flex gap-3 py-4">
+            <img src="${escapeHtml(getImage(product))}" alt="${escapeHtml(product.name)}" class="w-16 h-16 object-cover rounded-lg bg-gray-100 shrink-0">
+            <div class="min-w-0 flex-grow">
+              <p class="text-sm font-medium text-gray-900">${escapeHtml(product.name)}</p>
+              <p class="text-xs text-gray-500 mt-1">Quantity: ${quantity}</p>
+              <p class="text-sm font-semibold mt-2">${formatPrice(lineTotal)}</p>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const serviceFee = getServiceFee();
+      const location = getLocation();
+      const cityLabel = location.city === "other"
+        ? (location.otherCity || "Other city")
+        : (location.city ? location.city.charAt(0).toUpperCase() + location.city.slice(1) : "");
+      document.getElementById("checkout-service-fee").textContent = formatPrice(serviceFee);
+      document.getElementById("checkout-city-label").textContent = cityLabel ? `Service fee for ${cityLabel}.` : "No delivery city selected.";
+      document.getElementById("subtotal").textContent = formatPrice(subtotal);
+      document.getElementById("total").textContent = formatPrice(subtotal + serviceFee);
+    }
+
+    document.querySelectorAll('input[name="delivery"]').forEach(option => {
+      option.addEventListener("change", function() {
+        if (this.value === "Door Delivery") {
+          addressSection.classList.remove("hidden");
+        } else {
+          addressSection.classList.add("hidden");
+        }
+      });
+    });
+
+    checkoutForm.addEventListener("submit", async function(event) {
+      event.preventDefault();
+      if (isPlacingOrder) return;
+
+      const cart = getCart();
+      if (cart.length === 0) {
+        checkoutMessage.textContent = "Your cart is empty. Please add products before checking out.";
+        checkoutMessage.classList.remove("hidden");
+        return;
+      }
+
+      if (!checkoutForm.reportValidity()) return;
+
+      const location = getLocation();
+      if (!location.city || (location.city === "other" && !String(location.otherCity || "").trim())) {
+        checkoutMessage.textContent = "Please return to your cart and select a delivery city.";
+        checkoutMessage.classList.remove("hidden");
+        return;
+      }
+
+      isPlacingOrder = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Loading...";
+      checkoutMessage.classList.add("hidden");
+
+      try {
+        const formData = new FormData(checkoutForm);
+        const firstName = String(formData.get("firstName") || "").trim();
+        const lastName = String(formData.get("lastName") || "").trim();
+        const email = String(formData.get("email") || "").trim();
+        const phone = String(formData.get("phone") || "").trim();
+        const deliveryMethod = formData.get("delivery");
+        const address = deliveryMethod === "Door Delivery" ? String(formData.get("address") || "").trim() : "";
+        const suburb = deliveryMethod === "Door Delivery" ? String(formData.get("suburb") || "").trim() : "";
+        const directions = deliveryMethod === "Door Delivery" ? String(formData.get("directions") || "").trim() : "";
+
+        const items = cart.map(item => {
+          const product = resolveProduct(item);
+          const quantity = Number(item.quantity) || 0;
+          const price = Number(product?.price) || 0;
+          return {
+            productId: product.id,
+            productCode: product.id,
+            name: product.name || "Product",
+            category: product.category || "",
+            image: getImage(product),
+            quantity,
+            unitPrice: price,
+            lineTotal: price * quantity
+          };
+        });
+
+        const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
+        const serviceFee = getServiceFee();
+        const totalAmount = subtotal + serviceFee;
+        const orderNumber = "ZAMA-" + Date.now().toString().slice(-8);
+        const cityDisplay = location.city === "other"
+          ? String(location.otherCity || "").trim()
+          : location.city.charAt(0).toUpperCase() + location.city.slice(1);
+
+        const { data: insertedOrder, error: orderError } = await window.zamaDb
+          .from("orders")
+          .insert([{
+            order_number: orderNumber,
+            customer_name: `${firstName} ${lastName}`.trim(),
+            customer_email: email || null,
+            customer_phone: phone,
+            phone: phone,
+            city: cityDisplay,
+            delivery_city: cityDisplay,
+            delivery_address: address || deliveryMethod,
+            delivery_method: deliveryMethod,
+            delivery_suburb: suburb || null,
+            delivery_directions: directions || null,
+            delivery_fee: serviceFee,
+            subtotal: subtotal,
+            total_amount: totalAmount,
+            payment_method: "Pay on Delivery",
+            status: "Pending",
+            notes: directions || null,
+            items_json: items
+          }])
+          .select()
+          .single();
+
+        if (orderError || !insertedOrder) {
+          console.error("Order creation error:", JSON.stringify(orderError, null, 2));
+          checkoutMessage.textContent =
+            "We couldn't save your order to the server: " +
+            (orderError?.message || orderError?.details || "Unknown database error");
+          checkoutMessage.classList.remove("hidden");
+          resetPlaceOrderButton();
+          return;
+        }
+
+        const orderItemsRows = items.map(item => ({
+          order_id: insertedOrder.id,
+          product_id: item.productId,
+          product_name: item.name,
+          quantity: item.quantity,
+          unit_price: item.unitPrice
+        }));
+
+        await window.zamaDb.from("order_items").insert(orderItemsRows);
+
+        for (const item of items) {
+          const prod = liveInventory.find(p => String(p.id) === String(item.productId));
+          if (prod) {
+            const newStock = Math.max(0, (Number(prod.stock) || 0) - item.quantity);
+            await window.zamaDb.from("products").update({ stock: newStock }).eq("id", prod.id);
+          }
+        }
+
+        orderCompleted = true;
+        localStorage.setItem(CART_KEY, JSON.stringify([]));
+        emptyCheckout.innerHTML = `
+          <div class="mx-auto w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center text-gray-900 text-2xl">✓</div>
+          <h2 class="font-serif-display text-2xl font-medium mt-5">Thank you for your order!</h2>
+          <p class="text-sm text-gray-500 mt-2">Your order <strong class="text-gray-900">${orderNumber}</strong> has been saved.</p>
+          <p class="text-sm text-gray-500 mt-1">Payment method: Pay on Delivery.</p>
+          <a href="ShopPage.html" class="inline-flex mt-6 px-6 py-3 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">Continue shopping</a>
+        `;
+        checkoutForm.reset();
+        checkoutContent.classList.add("hidden");
+        emptyCheckout.classList.remove("hidden");
+        document.getElementById("cart-count").textContent = "0";
+      } catch (err) {
+        console.error("Unexpected checkout error:", err);
+        checkoutMessage.textContent = "An unexpected error occurred while placing your order. Please try again.";
+        checkoutMessage.classList.remove("hidden");
+        resetPlaceOrderButton();
+      }
+    });
+
+    loadLiveCheckoutData();
+  </script>
+</body>
+</html>

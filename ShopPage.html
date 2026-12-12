@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Products | Zama</title>
+  <link rel="icon" type="image/png" href="Zama-logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <style>
+    .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
+    body { font-family: 'Inter', sans-serif; }
+    .category-btn.active {
+      background-color: #111827;
+      color: #ffffff;
+      border-color: #111827;
+    }
+  </style>
+</head>
+<body class="bg-white text-gray-900 antialiased flex flex-col min-h-screen">
+
+  <!-- FLOATING PILL NAVBAR -->
+  <header class="sticky top-0 z-50 w-full pt-3 pb-3 px-4 bg-white/95 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto">
+      <nav class="bg-white border border-gray-100 rounded-full px-6 py-3.5 shadow-md flex items-center justify-between">
+        <a href="index.html" class="flex items-center pl-1 sm:pl-2" aria-label="Zama home">
+          <img src="Zama-logo.png" alt="Zama" class="h-9 w-auto object-contain">
+        </a>
+
+        <div class="hidden md:flex items-center space-x-8 text-sm font-medium text-gray-600">
+          <a href="index.html" class="hover:text-gray-900 transition">Home</a>
+          <a href="ShopPage.html" class="text-gray-900 font-semibold">Shop</a>
+          <a href="ContactUs.html" class="hover:text-gray-900 transition">Contact Us</a>
+        </div>
+
+        <div class="flex items-center space-x-5 pr-2">
+          <a href="Cart.html" aria-label="Shopping Cart" class="relative text-gray-800 hover:text-black transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <span id="cart-count" class="absolute -top-2 -right-2.5 bg-sky-200 text-sky-950 text-[11px] font-semibold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+          </a>
+
+          <button id="mobile-menu-btn" aria-label="Menu" aria-expanded="false" type="button" class="md:hidden text-gray-800 hover:text-black transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </nav>
+
+      <!-- MOBILE MENU DROPDOWN -->
+      <div id="mobile-menu" class="hidden md:hidden mt-2 bg-white border border-gray-100 rounded-2xl shadow-lg px-6 py-4 space-y-3 text-sm font-medium text-gray-700">
+        <a href="index.html" class="block py-1.5 hover:text-gray-900">Home</a>
+        <a href="ShopPage.html" class="block py-1.5 text-gray-900 font-semibold">Shop</a>
+        <a href="ContactUs.html" class="block py-1.5 hover:text-gray-900">Contact Us</a>
+        <a href="Cart.html" class="block py-1.5 hover:text-gray-900 border-t border-gray-100 pt-2.5">Shopping Cart</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN SHOP CONTENT -->
+  <main class="flex-grow max-w-6xl w-full mx-auto px-6 py-10">
+    <h1 class="font-serif-display text-3xl sm:text-4xl font-semibold text-gray-900">
+      All products
+    </h1>
+
+    <div id="category-bar" class="mt-5 flex flex-wrap items-center gap-2">
+      <button type="button" data-category="all" class="category-btn active px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium border border-gray-300 text-gray-700 transition">All products</button>
+      <button type="button" data-category="Clothes" class="category-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium border border-gray-300 text-gray-700 hover:border-gray-500 transition">Clothes</button>
+      <button type="button" data-category="Electronics" class="category-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium border border-gray-300 text-gray-700 hover:border-gray-500 transition">Electronics</button>
+      <button type="button" data-category="Home" class="category-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium border border-gray-300 text-gray-700 hover:border-gray-500 transition">Home</button>
+      <button type="button" data-category="Beauty" class="category-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium border border-gray-300 text-gray-700 hover:border-gray-500 transition">Beauty</button>
+      <button type="button" data-category="Toys" class="category-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium border border-gray-300 text-gray-700 hover:border-gray-500 transition">Toys</button>
+      <button type="button" data-category="Gifts" class="category-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium border border-gray-300 text-gray-700 hover:border-gray-500 transition">Gifts</button>
+    </div>
+
+    <div class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="relative w-full sm:w-80">
+        <input id="search-input" type="search" placeholder="Search..." class="w-full pl-4 pr-10 py-2.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:border-gray-500 transition" />
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-500 absolute right-3.5 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+        </svg>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <select id="sort-select" aria-label="Sort products" class="text-sm border border-gray-300 rounded-md px-3.5 py-2.5 bg-white text-gray-700 focus:outline-none focus:border-gray-500">
+          <option value="featured">Sort By: Featured</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+        </select>
+
+        <button id="toggle-filters-btn" type="button" class="inline-flex items-center space-x-2 text-sm font-medium text-gray-800 px-3 py-2.5 rounded-md hover:bg-gray-100 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+          <span>Filters</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="filters-panel" class="hidden mt-4 p-4 bg-gray-50 border border-gray-200 rounded-lg flex flex-wrap items-center gap-6 text-sm">
+      <label class="inline-flex items-center space-x-2 cursor-pointer">
+        <input id="in-stock-only" type="checkbox" class="rounded border-gray-300 text-gray-900 focus:ring-0" />
+        <span>In stock only</span>
+      </label>
+      <div class="flex items-center space-x-2">
+        <span class="text-gray-600">Max price:</span>
+        <input id="max-price-input" type="number" min="0" step="1" placeholder="Any" class="w-24 px-2.5 py-1 border border-gray-300 rounded bg-white text-sm" />
+      </div>
+      <button id="clear-filters-btn" type="button" class="text-xs text-sky-700 hover:underline font-medium">Clear filters</button>
+    </div>
+
+    <div id="products-grid" class="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-8 sm:gap-y-10"></div>
+
+    <div id="loading-state" class="mt-16 text-center py-12">
+      <p class="text-sm text-gray-500">Loading products from database...</p>
+    </div>
+
+    <div id="empty-state" class="hidden mt-16 text-center py-12">
+      <p class="font-serif-display text-xl text-gray-800">No products found</p>
+      <p class="mt-2 text-sm text-gray-500">Try clearing your search or filter criteria.</p>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-[#e9ecef] text-gray-700 mt-16">
+    <div class="max-w-6xl mx-auto px-6 py-14">
+      <hr class="border-gray-300 mb-12" />
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+        <div>
+          <h2 class="font-serif-display text-2xl font-medium text-gray-900">Our Story</h2>
+          <p class="mt-4 text-sm text-gray-700 leading-relaxed max-w-md">
+            We are a team of passionate people whose goal is to make shopping simple and enjoyable. We build great products to solve your business needs.
+          </p>
+          <p class="mt-4 text-sm text-gray-700 leading-relaxed max-w-md">
+            Our products help small and mid-sized brands grow with ease.
+          </p>
+        </div>
+
+        <div>
+          <h2 class="font-serif-display text-2xl font-medium text-gray-900">Shop Menu</h2>
+          <ul class="mt-4 space-y-2 text-sm">
+            <li><a href="index.html" class="text-sky-700 hover:underline">Home</a></li>
+            <li><a href="index.html#story" class="text-sky-700 hover:underline">About Us</a></li>
+            <li><a href="ShopPage.html" class="text-sky-700 hover:underline">Shop</a></li>
+            <li><a href="ContactUs.html" class="text-sky-700 hover:underline">Contact Us</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-[#dee2e6] py-8 px-6">
+      <div class="max-w-6xl mx-auto">
+        <div class="flex items-center space-x-6 text-gray-800">
+          <a href="#" aria-label="X" class="hover:text-black font-bold text-sm">𝕏</a>
+          <a href="#" aria-label="LinkedIn" class="hover:text-black font-bold text-sm">in</a>
+          <a href="#" aria-label="Instagram" class="hover:text-black font-bold text-sm">IG</a>
+          <a href="#" aria-label="Facebook" class="hover:text-black font-bold text-sm">f</a>
+          <a href="#" aria-label="YouTube" class="hover:text-black font-bold text-sm">▶</a>
+        </div>
+        <p class="mt-6 text-xs text-gray-600">Copyright © Zama</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const mobileBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    if (mobileBtn && mobileMenu) {
+      mobileBtn.addEventListener('click', () => {
+        const isHidden = mobileMenu.classList.toggle('hidden');
+        mobileBtn.setAttribute('aria-expanded', String(!isHidden));
+      });
+    }
+
+    let allProducts = [];
+    let selectedCategory = 'all';
+
+    function formatPrice(val) {
+      const num = Number(val) || 0;
+      return num.toFixed(2) + ' USD';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function getProductImage(p) {
+      if (Array.isArray(p.images) && p.images.length > 0) {
+        return p.images[0];
+      }
+      return p.image_url || '';
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('products-grid');
+      const emptyState = document.getElementById('empty-state');
+      const searchTerm = document.getElementById('search-input').value.trim().toLowerCase();
+      const sortVal = document.getElementById('sort-select').value;
+      const inStockOnly = document.getElementById('in-stock-only').checked;
+      const maxPriceVal = parseFloat(document.getElementById('max-price-input').value);
+
+      let filtered = allProducts.filter(p => {
+        const isListed = p.is_listed !== false && p.listed !== false;
+        if (!isListed) return false;
+        const cat = (p.category || '').trim().toLowerCase();
+        if (selectedCategory !== 'all' && cat !== selectedCategory.toLowerCase()) return false;
+        const stock = Number(p.stock) || 0;
+        if (inStockOnly && stock <= 0) return false;
+        const price = Number(p.price) || 0;
+        if (!isNaN(maxPriceVal) && price > maxPriceVal) return false;
+        if (searchTerm) {
+          const name = (p.name || '').toLowerCase();
+          const desc = (p.description || '').toLowerCase();
+          if (!name.includes(searchTerm) && !desc.includes(searchTerm) && !cat.includes(searchTerm)) {
+            return false;
+          }
+        }
+        return true;
+      });
+
+      if (sortVal === 'price-asc') {
+        filtered.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+      } else if (sortVal === 'price-desc') {
+        filtered.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(p => {
+        const stock = Number(p.stock) || 0;
+        const isSoldOut = stock <= 0;
+        const imgSrc = getProductImage(p);
+        const productUrl = 'ProductPage.html?id=' + encodeURIComponent(p.id);
+
+        return `
+          <div class="group flex flex-col">
+            <a href="${productUrl}" class="block relative aspect-square w-full bg-[#e5e7eb] overflow-hidden rounded-sm">
+              ${imgSrc
+                ? `<img
+                    src="${escapeHtml(imgSrc)}"
+                    alt="${escapeHtml(p.name)}"
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                  />`
+                : `<div class="w-full h-full flex items-center justify-center text-gray-400 text-xs">No image</div>`
+              }
+              ${isSoldOut
+                ? `<span class="mt-2 ml-2 inline-block bg-gray-900/80 text-white text-[11px] font-medium px-2.5 py-1 rounded-sm absolute top-0 left-0">Out of stock</span>`
+                : ''
+              }
+            </a>
+
+            ${p.category
+              ? `<span class="mt-2.5 text-[10px] sm:text-[11px] font-medium uppercase tracking-wider text-gray-400">${escapeHtml(p.category)}</span>`
+              : ''
+            }
+
+            <a href="${productUrl}" class="${p.category ? 'mt-1' : 'mt-2.5'} font-serif-display text-base sm:text-lg font-medium text-gray-900 hover:underline">
+              ${escapeHtml(p.name)}
+            </a>
+
+            <p class="mt-1 text-xs sm:text-sm text-gray-700">${formatPrice(p.price)}</p>
+
+            <div class="mt-3">
+              ${isSoldOut
+                ? `<button type="button" disabled class="border border-gray-300 text-gray-400 text-[11px] sm:text-xs font-medium px-3 sm:px-4 py-1.5 sm:py-2 rounded-sm cursor-not-allowed bg-white">Sold Out</button>`
+                : `<a href="${productUrl}" class="inline-block border border-gray-800 text-gray-900 text-[11px] sm:text-xs font-medium px-3 sm:px-4 py-1.5 sm:py-2 rounded-sm hover:bg-gray-900 hover:text-white transition">View Product</a>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadProducts() {
+      const loadingEl = document.getElementById('loading-state');
+      try {
+        const { data, error } = await window.zamaDb
+          .from('products')
+          .select('*');
+
+        loadingEl.classList.add('hidden');
+        if (error) {
+          console.error('Error loading products:', error);
+          document.getElementById('empty-state').classList.remove('hidden');
+          return;
+        }
+        allProducts = data || [];
+        renderProducts();
+      } catch (err) {
+        console.error(err);
+        loadingEl.classList.add('hidden');
+        document.getElementById('empty-state').classList.remove('hidden');
+      }
+    }
+
+    document.querySelectorAll('.category-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedCategory = btn.getAttribute('data-category');
+        renderProducts();
+      });
+    });
+
+    document.getElementById('search-input').addEventListener('input', renderProducts);
+    document.getElementById('sort-select').addEventListener('change', renderProducts);
+    document.getElementById('in-stock-only').addEventListener('change', renderProducts);
+    document.getElementById('max-price-input').addEventListener('input', renderProducts);
+
+    document.getElementById('toggle-filters-btn').addEventListener('click', () => {
+      document.getElementById('filters-panel').classList.toggle('hidden');
+    });
+
+    document.getElementById('clear-filters-btn').addEventListener('click', () => {
+      document.getElementById('search-input').value = '';
+      document.getElementById('in-stock-only').checked = false;
+      document.getElementById('max-price-input').value = '';
+      document.getElementById('sort-select').value = 'featured';
+      selectedCategory = 'all';
+      document.querySelectorAll('.category-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-category') === 'all');
+      });
+      renderProducts();
+    });
+
+    loadProducts();
+  </script>
+
+  <script>
+    (function(){
+      const KEY='zama_cart_v1';
+      function update(){
+        let cart=[]; try{cart=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+        if(!Array.isArray(cart)) cart=[];
+        const count=cart.reduce((n,item)=>n+Math.max(0,Number(item.quantity)||0),0);
+        document.querySelectorAll('#cart-count').forEach(el=>el.textContent=count);
+      }
+      update(); window.addEventListener('storage',e=>{if(e.key===KEY)update()});
+    })();
+  </script>
+</body>
+</html>

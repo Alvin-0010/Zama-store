@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventory | Zama</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <style>
+    .font-serif-display {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    .modal-bg {
+      background: rgba(17, 24, 39, 0.45);
+      backdrop-filter: blur(3px);
+    }
+
+    .image-thumb {
+      transition: transform .2s ease, border-color .2s ease;
+    }
+
+    .image-thumb:hover {
+      transform: scale(1.03);
+    }
+
+    .drop-zone.dragover {
+      border-color: #111827;
+      background: #f9fafb;
+    }
+  </style>
+</head>
+
+<body class="bg-white text-gray-900 antialiased min-h-screen">
+
+  <!-- MAIN -->
+  <main class="max-w-6xl mx-auto px-6 py-10">
+
+    <a href="Admin.html" class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition mb-6">← Back to Admin Dashboard</a>
+
+    <!-- TITLE -->
+    <section class="flex flex-col md:flex-row md:items-end md:justify-between gap-5">
+      <div>
+        <p class="text-xs font-semibold tracking-[0.2em] uppercase text-gray-400">
+          Store Management
+        </p>
+
+        <h1 class="font-serif-display text-4xl font-semibold text-gray-900 mt-2">
+          Zama's Inventory
+        </h1>
+
+        <p class="text-sm text-gray-500 mt-2 max-w-xl">
+          Add, edit and manage the products that appear on your Zama shop.
+        </p>
+      </div>
+
+      <button id="add-product-btn"
+              class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full
+                     bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition shadow-sm">
+        <span class="text-lg leading-none">+</span>
+        Add Product
+      </button>
+    </section>
+
+    <!-- STATS -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
+      <div class="border border-gray-200 rounded-xl p-5 bg-white">
+        <p class="text-xs text-gray-400 uppercase tracking-wide">Total Products</p>
+        <p id="total-products" class="text-2xl font-semibold mt-2">0</p>
+      </div>
+
+      <div class="border border-gray-200 rounded-xl p-5 bg-white">
+        <p class="text-xs text-gray-400 uppercase tracking-wide">Active Products</p>
+        <p id="active-products" class="text-2xl font-semibold mt-2">0</p>
+      </div>
+
+      <div class="border border-gray-200 rounded-xl p-5 bg-white">
+        <p class="text-xs text-gray-400 uppercase tracking-wide">Low Stock</p>
+        <p id="low-stock-products" class="text-2xl font-semibold mt-2">0</p>
+      </div>
+    </section>
+
+    <!-- TOOLBAR -->
+    <section class="mt-8 pb-6 border-b border-gray-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+
+      <div class="relative w-full lg:w-96">
+        <input id="search-input"
+               type="text"
+               placeholder="Search products or suppliers..."
+               class="w-full pl-4 pr-10 py-2.5 text-sm border border-gray-300 rounded-lg
+                      focus:outline-none focus:border-gray-900 transition">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             class="h-4 w-4 text-gray-500 absolute right-3.5 top-3"
+             fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+        </svg>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <select id="category-filter"
+                class="text-sm border border-gray-300 rounded-lg px-3.5 py-2.5 bg-white
+                       text-gray-700 focus:outline-none focus:border-gray-900">
+          <option value="all">All Categories</option>
+          <option value="Clothes">Clothes</option>
+          <option value="Electronics">Electronics</option>
+          <option value="Home">Home</option>
+          <option value="Beauty">Beauty</option>
+          <option value="Toys">Toys</option>
+          <option value="Gifts">Gifts</option>
+        </select>
+
+        <select id="status-filter"
+                class="text-sm border border-gray-300 rounded-lg px-3.5 py-2.5 bg-white
+                       text-gray-700 focus:outline-none focus:border-gray-900">
+          <option value="all">All Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- INVENTORY TABLE -->
+    <section class="mt-8 border border-gray-200 rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[950px]">
+          <thead class="bg-gray-50 border-b border-gray-200">
+            <tr class="text-left">
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Product</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Category</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Supplier (Internal)</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Price</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Stock</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Status</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400 text-right">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody id="inventory-table" class="divide-y divide-gray-100">
+          </tbody>
+        </table>
+      </div>
+
+      <div id="empty-state" class="hidden px-6 py-16 text-center">
+        <div class="mx-auto w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 text-xl">
+          +
+        </div>
+        <h2 class="font-serif-display text-2xl font-medium mt-4">No products found</h2>
+        <p class="text-sm text-gray-500 mt-2">
+          Add your first product or change your search/filter.
+        </p>
+      </div>
+    </section>
+
+    <!-- IMPORTANT NOTE -->
+    <div class="mt-6 rounded-xl bg-gray-50 border border-gray-200 px-5 py-4">
+      <p class="text-xs text-gray-500 leading-relaxed">
+        <strong class="text-gray-700">Live Database:</strong>
+        Connected to your Supabase online store database. Supplier details are strictly internal for staff and are never shown on the customer shop.
+      </p>
+    </div>
+  </main>
+
+  <!-- PRODUCT MODAL -->
+  <div id="product-modal"
+       class="hidden fixed inset-0 z-50 modal-bg items-center justify-center p-4">
+
+    <div class="bg-white w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl shadow-2xl">
+
+      <!-- MODAL HEADER -->
+      <div class="sticky top-0 bg-white z-10 border-b border-gray-100 px-6 py-5 flex items-center justify-between">
+        <div>
+          <p id="modal-eyebrow" class="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
+            New Product
+          </p>
+          <h2 id="modal-title" class="font-serif-display text-2xl font-semibold mt-1">
+            Add Product
+          </h2>
+        </div>
+
+        <button id="close-modal"
+                type="button"
+                class="w-9 h-9 rounded-full border border-gray-200 text-gray-500
+                       hover:bg-gray-100 transition text-xl leading-none">
+          ×
+        </button>
+      </div>
+
+      <!-- FORM -->
+      <form id="product-form" class="p-6 space-y-7">
+
+        <input type="hidden" id="product-id">
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              Product Name *
+            </label>
+            <input id="product-name"
+                   required
+                   type="text"
+                   placeholder="e.g. Classic Cotton Tee"
+                   class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm
+                          focus:outline-none focus:border-gray-900">
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              Category *
+            </label>
+            <select id="product-category"
+                    required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm
+                           focus:outline-none focus:border-gray-900">
+              <option value="">Select category</option>
+              <option value="Clothes">Clothes</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Home">Home</option>
+              <option value="Beauty">Beauty</option>
+              <option value="Toys">Toys</option>
+              <option value="Gifts">Gifts</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              Price (USD) *
+            </label>
+            <input id="product-price"
+                   required
+                   min="0"
+                   step="0.01"
+                   type="number"
+                   placeholder="25.00"
+                   class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm
+                          focus:outline-none focus:border-gray-900">
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              Stock Quantity *
+            </label>
+            <input id="product-stock"
+                   required
+                   min="0"
+                   step="1"
+                   type="number"
+                   placeholder="10"
+                   class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm
+                          focus:outline-none focus:border-gray-900">
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              Supplier <span class="text-xs font-normal text-gray-400">(Internal only — hidden from customers)</span>
+            </label>
+            <input id="product-supplier"
+                   type="text"
+                   placeholder="e.g. Harare Wholesale Hub — Shop 14, Julius Nyerere Way"
+                   class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm
+                          focus:outline-none focus:border-gray-900">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">
+            Product Description
+          </label>
+          <textarea id="product-description"
+                    rows="4"
+                    placeholder="Describe the product..."
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm
+                           focus:outline-none focus:border-gray-900 resize-none"></textarea>
+        </div>
+
+        <!-- IMAGES -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-sm font-medium text-gray-700">
+              Product Images
+            </label>
+            <span class="text-xs text-gray-400">
+              Add multiple images
+            </span>
+          </div>
+
+          <div id="drop-zone"
+               class="drop-zone border-2 border-dashed border-gray-300 rounded-xl
+                      p-7 text-center transition cursor-pointer hover:border-gray-500">
+
+            <input id="image-input"
+                   type="file"
+                   accept="image/*"
+                   multiple
+                   class="hidden">
+
+            <div class="text-3xl text-gray-300">＋</div>
+
+            <p class="text-sm font-medium text-gray-700 mt-2">
+              Click to upload images
+            </p>
+
+            <p class="text-xs text-gray-400 mt-1">
+              PNG, JPG, WEBP and other browser-supported image formats
+            </p>
+          </div>
+
+          <div id="image-preview" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+          </div>
+        </div>
+
+        <!-- ACTIVE -->
+        <div class="flex items-center justify-between border border-gray-200 rounded-xl p-4">
+          <div>
+            <p class="text-sm font-medium text-gray-800">Show in Shop</p>
+            <p class="text-xs text-gray-500 mt-1">
+              Inactive products stay in inventory but are hidden from customers.
+            </p>
+          </div>
+
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="product-active" type="checkbox" class="sr-only peer" checked>
+            <div class="w-11 h-6 bg-gray-200 rounded-full peer
+                        peer-checked:bg-gray-900 transition"></div>
+            <div class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full
+                        transition peer-checked:translate-x-5"></div>
+          </label>
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
+          <button type="button" id="cancel-btn"
+                  class="px-5 py-3 rounded-full border border-gray-300 text-sm font-medium
+                         text-gray-700 hover:bg-gray-50 transition">
+            Cancel
+          </button>
+
+          <button type="submit" id="save-product-btn"
+                  class="px-6 py-3 rounded-full bg-gray-900 text-white text-sm font-medium
+                         hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition">
+            Save Product
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast"
+       class="fixed bottom-6 right-6 z-[60] hidden">
+    <div class="bg-gray-900 text-white px-5 py-3 rounded-full shadow-xl text-sm">
+      <span id="toast-message">Saved</span>
+    </div>
+  </div>
+
+  <script>
+    let products = [];
+    let editingProductId = null;
+    let currentImages = [];
+    let isSavingProduct = false;
+
+    const productModal = document.getElementById("product-modal");
+    const productForm = document.getElementById("product-form");
+    const imageInput = document.getElementById("image-input");
+    const imagePreview = document.getElementById("image-preview");
+    const saveProductBtn = document.getElementById("save-product-btn");
+
+    function normalizeProduct(row) {
+      const imgs = Array.isArray(row.images) && row.images.length
+        ? row.images
+        : (row.image_url ? [row.image_url] : []);
+      return {
+        id: String(row.id),
+        name: row.name || "",
+        category: row.category || "",
+        supplier: row.supplier || "",
+        price: Number(row.price) || 0,
+        stock: Number(row.stock) || 0,
+        description: row.description || "",
+        images: imgs,
+        active: row.active !== false
+      };
+    }
+
+    async function fetchProducts() {
+      const { data, error } = await window.zamaDb
+        .from("products")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Supabase error loading products:", error);
+        showToast("Error loading products from database.");
+        return;
+      }
+
+      products = (data || []).map(normalizeProduct);
+      renderInventory();
+    }
+
+    function formatPrice(price) {
+      return Number(price).toFixed(2) + " USD";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function renderInventory() {
+      const tbody = document.getElementById("inventory-table");
+      const emptyState = document.getElementById("empty-state");
+
+      const search = document.getElementById("search-input").value.trim().toLowerCase();
+      const category = document.getElementById("category-filter").value;
+      const status = document.getElementById("status-filter").value;
+
+      let filtered = products.filter(product => {
+        const matchesSearch =
+          product.name.toLowerCase().includes(search) ||
+          product.category.toLowerCase().includes(search) ||
+          product.supplier.toLowerCase().includes(search);
+
+        const matchesCategory =
+          category === "all" || product.category === category;
+
+        const matchesStatus =
+          status === "all" ||
+          (status === "active" && product.active) ||
+          (status === "inactive" && !product.active);
+
+        return matchesSearch && matchesCategory && matchesStatus;
+      });
+
+      tbody.innerHTML = "";
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove("hidden");
+      } else {
+        emptyState.classList.add("hidden");
+
+        filtered.forEach(product => {
+          const image = product.images && product.images.length
+            ? product.images[0]
+            : "";
+
+          const stockClass =
+            product.stock === 0
+              ? "text-red-600"
+              : product.stock <= 5
+                ? "text-amber-600"
+                : "text-gray-700";
+
+          const statusBadge = product.active
+            ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-green-50 text-green-700 text-xs font-medium">Active</span>`
+            : `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 text-xs font-medium">Inactive</span>`;
+
+          const row = document.createElement("tr");
+          row.className = "hover:bg-gray-50 transition";
+
+          row.innerHTML = `
+            <td class="px-5 py-4">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
+                  ${
+                    image
+                      ? `<img src="${image}" alt="${escapeHtml(product.name)}" class="w-full h-full object-cover">`
+                      : `<div class="w-full h-full flex items-center justify-center text-gray-300">＋</div>`
+                  }
+                </div>
+
+                <div>
+                  <p class="text-sm font-medium text-gray-900">${escapeHtml(product.name)}</p>
+                  <p class="text-[10px] text-gray-400 mt-0.5">ID: ${escapeHtml(product.id.slice(0, 8))}...</p>
+
+                  <p class="text-xs text-gray-400 mt-0.5">
+                    ${product.images?.length || 0} image${(product.images?.length || 0) === 1 ? "" : "s"}
+                  </p>
+                </div>
+              </div>
+            </td>
+
+            <td class="px-5 py-4">
+              <span class="text-sm text-gray-600">${escapeHtml(product.category)}</span>
+            </td>
+
+            <td class="px-5 py-4">
+              ${
+                product.supplier
+                  ? `<span class="text-sm text-gray-700">${escapeHtml(product.supplier)}</span>`
+                  : `<span class="text-xs text-gray-400 italic">Not specified</span>`
+              }
+            </td>
+
+            <td class="px-5 py-4">
+              <span class="text-sm font-medium text-gray-800">${formatPrice(product.price)}</span>
+            </td>
+
+            <td class="px-5 py-4">
+              <span class="text-sm font-medium ${stockClass}">
+                ${product.stock}
+              </span>
+            </td>
+
+            <td class="px-5 py-4">
+              ${statusBadge}
+            </td>
+
+            <td class="px-5 py-4">
+              <div class="flex items-center justify-end gap-2">
+                <button
+                  onclick="editProduct('${product.id}')"
+                  class="px-3 py-1.5 rounded-full border border-gray-300 text-xs font-medium
+                         text-gray-700 hover:bg-gray-900 hover:text-white hover:border-gray-900 transition">
+                  Edit
+                </button>
+
+                <button
+                  onclick="toggleProduct('${product.id}')"
+                  class="px-3 py-1.5 rounded-full border border-gray-300 text-xs font-medium
+                         text-gray-700 hover:bg-gray-100 transition">
+                  ${product.active ? "Hide" : "Show"}
+                </button>
+
+                <button
+                  onclick="deleteProduct('${product.id}')"
+                  class="px-3 py-1.5 rounded-full border border-red-200 text-xs font-medium
+                         text-red-600 hover:bg-red-50 transition">
+                  Delete
+                </button>
+              </div>
+            </td>
+          `;
+
+          tbody.appendChild(row);
+        });
+      }
+
+      updateStats();
+    }
+
+    function updateStats() {
+      document.getElementById("total-products").textContent = products.length;
+
+      document.getElementById("active-products").textContent =
+        products.filter(p => p.active).length;
+
+      document.getElementById("low-stock-products").textContent =
+        products.filter(p => p.stock <= 5).length;
+    }
+
+    function resetSaveButton() {
+      isSavingProduct = false;
+      saveProductBtn.disabled = false;
+      saveProductBtn.textContent = "Save Product";
+    }
+
+    function openAddModal() {
+      editingProductId = null;
+      currentImages = [];
+
+      productForm.reset();
+      resetSaveButton();
+
+      document.getElementById("product-id").value = "";
+      document.getElementById("modal-eyebrow").textContent = "New Product";
+      document.getElementById("modal-title").textContent = "Add Product";
+      document.getElementById("product-active").checked = true;
+
+      renderImagePreview();
+
+      productModal.classList.remove("hidden");
+      productModal.classList.add("flex");
+    }
+
+    function closeModal() {
+      if (isSavingProduct) return;
+      productModal.classList.add("hidden");
+      productModal.classList.remove("flex");
+      editingProductId = null;
+      currentImages = [];
+      resetSaveButton();
+    }
+
+    function editProduct(id) {
+      const product = products.find(p => p.id === id);
+      if (!product) return;
+
+      editingProductId = id;
+      currentImages = [...(product.images || [])];
+      resetSaveButton();
+
+      document.getElementById("product-id").value = product.id;
+      document.getElementById("product-name").value = product.name;
+      document.getElementById("product-category").value = product.category;
+      document.getElementById("product-price").value = product.price;
+      document.getElementById("product-stock").value = product.stock;
+      document.getElementById("product-supplier").value = product.supplier || "";
+      document.getElementById("product-description").value = product.description || "";
+      document.getElementById("product-active").checked = product.active;
+
+      document.getElementById("modal-eyebrow").textContent = "Edit Product";
+      document.getElementById("modal-title").textContent = "Edit Product";
+
+      renderImagePreview();
+
+      productModal.classList.remove("hidden");
+      productModal.classList.add("flex");
+    }
+
+    async function toggleProduct(id) {
+      const product = products.find(p => p.id === id);
+      if (!product) return;
+
+      const nextActive = !product.active;
+      const { error } = await window.zamaDb
+        .from("products")
+        .update({ active: nextActive })
+        .eq("id", id);
+
+      if (error) {
+        console.error(error);
+        showToast("Could not update visibility.");
+        return;
+      }
+
+      product.active = nextActive;
+      renderInventory();
+      showToast(product.active ? "Product is now visible in the shop." : "Product hidden from the shop.");
+    }
+
+    async function deleteProduct(id) {
+      const product = products.find(p => p.id === id);
+      if (!product) return;
+
+      const confirmed = confirm(
+        `Delete "${product.name}"? This will remove it from your online store database.`
+      );
+
+      if (!confirmed) return;
+
+      const { error } = await window.zamaDb
+        .from("products")
+        .delete()
+        .eq("id", id);
+
+      if (error) {
+        console.error(error);
+        showToast("Could not delete product.");
+        return;
+      }
+
+      products = products.filter(p => p.id !== id);
+      renderInventory();
+      showToast("Product deleted.");
+    }
+
+    function renderImagePreview() {
+      imagePreview.innerHTML = "";
+
+      if (currentImages.length === 0) {
+        imagePreview.innerHTML = `
+          <div class="col-span-full text-xs text-gray-400 py-2">
+            No images added yet.
+          </div>
+        `;
+        return;
+      }
+
+      currentImages.forEach((image, index) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "relative group";
+
+        wrapper.innerHTML = `
+          <div class="aspect-square rounded-lg overflow-hidden bg-gray-100 border border-gray-200 image-thumb">
+            <img src="${image}" class="w-full h-full object-cover" alt="Product image ${index + 1}">
+          </div>
+
+          <button type="button"
+                  onclick="removeImage(${index})"
+                  class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-white/95
+                         shadow text-gray-700 hover:bg-red-50 hover:text-red-600 transition">
+            ×
+          </button>
+
+          ${
+            index === 0
+              ? `<span class="absolute bottom-1.5 left-1.5 bg-gray-900 text-white text-[10px]
+                         px-2 py-1 rounded-full">Main</span>`
+              : ""
+          }
+        `;
+
+        imagePreview.appendChild(wrapper);
+      });
+    }
+
+    function removeImage(index) {
+      currentImages.splice(index, 1);
+      renderImagePreview();
+    }
+
+    async function handleImages(files) {
+      const fileArray = Array.from(files);
+
+      for (const file of fileArray) {
+        if (!file.type.startsWith("image/")) continue;
+
+        const dataUrl = await readFileAsDataURL(file);
+        currentImages.push(dataUrl);
+      }
+
+      renderImagePreview();
+    }
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+
+        reader.readAsDataURL(file);
+      });
+    }
+
+    productForm.addEventListener("submit", async function(event) {
+      event.preventDefault();
+      if (isSavingProduct) return;
+
+      const payload = {
+        name: document.getElementById("product-name").value.trim(),
+        category: document.getElementById("product-category").value,
+        price: Number(document.getElementById("product-price").value),
+        stock: Number(document.getElementById("product-stock").value),
+        supplier: document.getElementById("product-supplier").value.trim() || null,
+        description: document.getElementById("product-description").value.trim(),
+        image_url: currentImages[0] || null,
+        images: currentImages,
+        active: document.getElementById("product-active").checked
+      };
+
+      if (!payload.name || !payload.category || payload.price < 0 || payload.stock < 0) {
+        showToast("Please complete the required fields.");
+        return;
+      }
+
+      isSavingProduct = true;
+      saveProductBtn.disabled = true;
+      saveProductBtn.textContent = "Loading...";
+
+      try {
+        if (editingProductId) {
+          const { error } = await window.zamaDb
+            .from("products")
+            .update(payload)
+            .eq("id", editingProductId);
+
+          if (error) {
+            console.error(error);
+            showToast("Could not update product: " + (error.message || "Database error"));
+            resetSaveButton();
+            return;
+          }
+        } else {
+          const { error } = await window.zamaDb
+            .from("products")
+            .insert([payload]);
+
+          if (error) {
+            console.error(error);
+            showToast("Could not save product: " + (error.message || "Database error"));
+            resetSaveButton();
+            return;
+          }
+        }
+
+        const wasEditing = Boolean(editingProductId);
+        await fetchProducts();
+        resetSaveButton();
+        closeModal();
+        showToast(wasEditing ? "Product updated." : "Product added.");
+      } catch (err) {
+        console.error(err);
+        showToast("Unexpected error saving product.");
+        resetSaveButton();
+      }
+    });
+
+    document.getElementById("add-product-btn").addEventListener("click", openAddModal);
+    document.getElementById("close-modal").addEventListener("click", closeModal);
+    document.getElementById("cancel-btn").addEventListener("click", closeModal);
+
+    document.getElementById("search-input").addEventListener("input", renderInventory);
+    document.getElementById("category-filter").addEventListener("change", renderInventory);
+    document.getElementById("status-filter").addEventListener("change", renderInventory);
+
+    imageInput.addEventListener("change", function() {
+      handleImages(this.files);
+      this.value = "";
+    });
+
+    document.getElementById("drop-zone").addEventListener("click", () => {
+      imageInput.click();
+    });
+
+    const dropZone = document.getElementById("drop-zone");
+
+    dropZone.addEventListener("dragover", event => {
+      event.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("dragover");
+    });
+
+    dropZone.addEventListener("drop", event => {
+      event.preventDefault();
+      dropZone.classList.remove("dragover");
+
+      if (event.dataTransfer.files) {
+        handleImages(event.dataTransfer.files);
+      }
+    });
+
+    productModal.addEventListener("click", function(event) {
+      if (event.target === productModal) {
+        closeModal();
+      }
+    });
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      const toastMessage = document.getElementById("toast-message");
+
+      toastMessage.textContent = message;
+      toast.classList.remove("hidden");
+
+      clearTimeout(window.toastTimer);
+
+      window.toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2500);
+    }
+
+    fetchProducts();
+  </script>
+
+<script>
+(function(){
+ const KEY='zama_cart_v1';
+ function update(){
+  let cart=[]; try{cart=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+  if(!Array.isArray(cart)) cart=[];
+  const count=cart.reduce((n,item)=>n+Math.max(0,Number(item.quantity)||0),0);
+  document.querySelectorAll('#cart-count').forEach(el=>el.textContent=count);
+ }
+ update(); window.addEventListener('storage',e=>{if(e.key===KEY)update()});
+})();
+</script>
+</body>
+</html>

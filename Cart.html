@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Cart | Zama</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
+    .quantity-btn { transition: background .2s ease, color .2s ease; }
+    .quantity-btn:disabled { opacity: .35; cursor: not-allowed; }
+  </style>
+</head>
+
+<body class="bg-white text-gray-900 antialiased min-h-screen">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-50 w-full pt-3 pb-3 px-4 bg-white/95 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto">
+      <nav class="bg-white border border-gray-100 rounded-full px-5 sm:px-6 py-3.5 shadow-md flex items-center justify-between">
+        <a href="index.html" class="flex items-center pl-1 sm:pl-2" aria-label="Zama home"><img src="Zama-logo.png" alt="Zama" class="h-9 w-auto object-contain"></a>
+
+        <div class="hidden md:flex items-center space-x-8 text-sm font-medium text-gray-600">
+          <a href="index.html" class="hover:text-gray-900 transition">Home</a>
+          <a href="ShopPage.html" class="hover:text-gray-900 transition">Shop</a>
+          <a href="ContactUs.html" class="hover:text-gray-900 transition">Contact Us</a>
+        </div>
+
+        <a href="Cart.html" aria-label="Shopping cart" class="relative flex items-center gap-2 text-sm font-medium text-gray-800 hover:text-black transition pr-1 sm:pr-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l2.1 11.1a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L21 7H6" />
+            <circle cx="10" cy="20" r="1" /><circle cx="18" cy="20" r="1" />
+          </svg>
+          <span class="hidden sm:inline">Cart</span>
+          <span id="cart-count" class="min-w-5 h-5 px-1 rounded-full bg-gray-900 text-white text-[10px] flex items-center justify-center">0</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="max-w-6xl mx-auto px-6 py-10 sm:py-14">
+    <section class="mb-8 sm:mb-10">
+      <p class="text-xs font-semibold tracking-[0.2em] uppercase text-gray-400">Your selections</p>
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mt-2">
+        <div>
+          <h1 class="font-serif-display text-4xl sm:text-5xl font-semibold text-gray-900">Shopping Cart</h1>
+          <p class="text-sm text-gray-500 mt-3">Review your items before moving on to checkout.</p>
+        </div>
+        <a href="ShopPage.html" class="text-sm font-medium text-gray-700 underline underline-offset-4 hover:text-black">Continue shopping</a>
+      </div>
+    </section>
+
+    <!-- EMPTY CART -->
+    <section id="empty-cart" class="hidden border border-gray-200 rounded-2xl px-6 py-16 text-center">
+      <div class="mx-auto w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l2.1 11.1a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L21 7H6" />
+          <circle cx="10" cy="20" r="1" /><circle cx="18" cy="20" r="1" />
+        </svg>
+      </div>
+      <h2 class="font-serif-display text-2xl font-medium mt-5">Your cart is empty</h2>
+      <p class="text-sm text-gray-500 mt-2">Looks like you haven't added anything yet.</p>
+      <a href="ShopPage.html" class="inline-flex mt-6 px-6 py-3 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">Explore the shop</a>
+    </section>
+
+    <!-- CART CONTENT -->
+    <section id="cart-content" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-10 items-start">
+      <div class="lg:col-span-2">
+        <div class="hidden sm:grid grid-cols-[minmax(0,1fr)_110px_110px] gap-4 pb-3 border-b border-gray-200 text-xs font-semibold uppercase tracking-wide text-gray-400">
+          <span>Product</span><span class="text-center">Quantity</span><span class="text-right">Total</span>
+        </div>
+        <div id="cart-items" class="divide-y divide-gray-200"></div>
+        <div class="flex justify-between items-center pt-5">
+          <button id="clear-cart-btn" type="button" class="text-xs text-gray-500 hover:text-red-600 underline underline-offset-4">Clear cart</button>
+          <a href="ShopPage.html" class="text-xs font-medium text-gray-700 hover:text-black">← Continue shopping</a>
+        </div>
+      </div>
+
+      <!-- ORDER SUMMARY -->
+      <aside class="border border-gray-200 rounded-2xl p-6 sm:p-7 lg:sticky lg:top-6">
+        <h2 class="font-serif-display text-2xl font-semibold">Order Summary</h2>
+        <div class="flex justify-between text-sm text-gray-600 mt-6">
+          <span>Items (<span id="summary-count">0</span>)</span>
+          <span id="summary-subtotal">$0.00</span>
+        </div>
+        <div class="mt-6 border-t border-gray-200 pt-5">
+          <label for="delivery-city" class="block text-sm font-medium text-gray-800 mb-2">Delivery city</label>
+          <select id="delivery-city" class="w-full border border-gray-300 rounded-lg px-3 py-3 text-sm bg-white focus:outline-none focus:border-gray-900">
+            <option value="">Select your city</option>
+            <option value="mutare">Mutare</option>
+            <option value="harare">Harare</option>
+            <option value="bulawayo">Bulawayo</option>
+            <option value="other">Other</option>
+          </select>
+          <div id="other-city-wrap" class="hidden mt-3">
+            <label for="other-city" class="block text-sm font-medium text-gray-700 mb-2">Enter your city</label>
+            <input id="other-city" type="text" maxlength="80" placeholder="Type your city" class="w-full border border-gray-300 rounded-lg px-3 py-3 text-sm focus:outline-none focus:border-gray-900">
+          </div>
+          <p id="location-message" class="hidden text-xs text-red-600 mt-2" role="alert"></p>
+        </div>
+        <div class="flex justify-between text-sm text-gray-600 mt-5">
+          <span>Items subtotal</span><span id="summary-subtotal-2">$0.00</span>
+        </div>
+        <div class="flex justify-between text-sm text-gray-600 mt-3">
+          <span>Service fee <span id="fee-city-label" class="text-gray-400"></span></span><span id="service-fee">Select a city</span>
+        </div>
+        <div class="border-t border-gray-200 mt-5 pt-5 flex justify-between items-center">
+          <span class="font-semibold">Total</span>
+          <span id="cart-subtotal" class="text-xl font-semibold tabular-nums">$0.00</span>
+        </div>
+        <p class="text-xs text-gray-400 leading-relaxed mt-3">Your service fee is set by the store based on your selected city.</p>
+        <button id="checkout-btn" type="button" class="w-full mt-7 px-6 py-3.5 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">Continue to checkout</button>
+        <p class="text-[11px] text-gray-400 text-center mt-3">You won't need to enter your details until checkout.</p>
+      </aside>
+    </section>
+
+    <p id="cart-message" class="hidden text-xs text-gray-500 mt-5" role="status"></p>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-[#e9ecef] text-gray-700 mt-16">
+    <div class="max-w-6xl mx-auto px-6 py-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <a href="index.html" class="flex items-center pl-1 sm:pl-2" aria-label="Zama home"><img src="Zama-logo.png" alt="Zama" class="h-9 w-auto object-contain"></a>
+      <div class="flex gap-6 text-sm">
+        <a href="index.html" class="hover:text-gray-900">Home</a>
+        <a href="ShopPage.html" class="hover:text-gray-900">Shop</a>
+        <a href="ContactUs.html" class="hover:text-gray-900">Contact Us</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const CART_KEY = "zama_cart_v1";
+    const LOCATION_STORAGE_KEY = "zama_delivery_location_v1";
+    const DEFAULT_FEES = { mutare: 5, harare: 5, bulawayo: 5, other: 5 };
+
+    let liveInventory = [];
+    let liveFees = { ...DEFAULT_FEES };
+    let currentSubtotal = 0;
+
+    const cartItemsElement = document.getElementById("cart-items");
+    const emptyCartElement = document.getElementById("empty-cart");
+    const cartContentElement = document.getElementById("cart-content");
+    const cartMessageElement = document.getElementById("cart-message");
+
+    function readStorage(key, fallback) {
+      try {
+        const value = localStorage.getItem(key);
+        return value ? JSON.parse(value) : fallback;
+      } catch (error) {
+        return fallback;
+      }
+    }
+
+    function getCart() {
+      const cart = readStorage(CART_KEY, []);
+      return Array.isArray(cart) ? cart : [];
+    }
+
+    function saveCart(cart) {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+      renderCart();
+    }
+
+    function formatPrice(value) {
+      const amount = Number(value);
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD"
+      }).format(Number.isFinite(amount) ? amount : 0);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function getImage(product) {
+      if (product.image) return product.image;
+      if (Array.isArray(product.images) && product.images[0]) return product.images[0];
+      if (product.image_url) return product.image_url;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="100%" height="100%" fill="#f3f4f6"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#9ca3af" font-family="Arial" font-size="22">Zama</text></svg>'
+      );
+    }
+
+    function showMessage(message) {
+      cartMessageElement.textContent = message;
+      cartMessageElement.classList.remove("hidden");
+    }
+
+    function resolveProduct(cartItem) {
+      const live = liveInventory.find(p => String(p.id) === String(cartItem.productId));
+      if (live) return live;
+      if (cartItem.name) {
+        return {
+          id: cartItem.productId,
+          name: cartItem.name,
+          category: cartItem.category || "",
+          price: Number(cartItem.price) || 0,
+          stock: Number(cartItem.stock) || 99,
+          image: cartItem.image || "",
+          active: true
+        };
+      }
+      return null;
+    }
+
+    async function loadLiveData() {
+      renderCart();
+
+      try {
+        if (!window.zamaDb) return;
+
+        const [prodRes, feeRes] = await Promise.all([
+          window.zamaDb.from("products").select("*"),
+          window.zamaDb.from("delivery_fees").select("*")
+        ]);
+
+        if (!prodRes.error && Array.isArray(prodRes.data)) {
+          liveInventory = prodRes.data.map(p => ({
+            ...p,
+            images: Array.isArray(p.images) && p.images.length ? p.images : (p.image_url ? [p.image_url] : [])
+          }));
+        }
+
+        if (!feeRes.error && Array.isArray(feeRes.data)) {
+          feeRes.data.forEach(row => {
+            const key = String(row.city || "").trim().toLowerCase();
+            if (Object.prototype.hasOwnProperty.call(liveFees, key)) {
+              liveFees[key] = Number(row.fee) || 0;
+            }
+          });
+        }
+
+        renderCart();
+      } catch (err) {
+        console.error("Cart sync error:", err);
+      }
+    }
+
+    function changeQuantity(productId, change) {
+      const cart = getCart();
+      const cartItem = cart.find(item => String(item.productId) === String(productId));
+      if (!cartItem) return;
+      const product = resolveProduct(cartItem);
+      if (!product) return;
+
+      const stock = Math.max(0, Number(product.stock) || 0);
+      const nextQuantity = Number(cartItem.quantity || 0) + change;
+
+      if (nextQuantity <= 0) {
+        saveCart(cart.filter(item => String(item.productId) !== String(productId)));
+        return;
+      }
+
+      if (nextQuantity > stock) {
+        showMessage(`Only ${stock} of ${product.name} currently available.`);
+        return;
+      }
+
+      cartItem.quantity = nextQuantity;
+      saveCart(cart);
+    }
+
+    function removeItem(productId) {
+      saveCart(getCart().filter(item => String(item.productId) !== String(productId)));
+    }
+
+    function getLocation() {
+      const saved = readStorage(LOCATION_STORAGE_KEY, {});
+      return saved && typeof saved === "object" ? saved : {};
+    }
+
+    function getSelectedFee() {
+      const location = getLocation();
+      if (!location.city || !Object.prototype.hasOwnProperty.call(liveFees, location.city)) return null;
+      return liveFees[location.city];
+    }
+
+    function updateLocation() {
+      const citySelect = document.getElementById("delivery-city");
+      const otherWrap = document.getElementById("other-city-wrap");
+      const otherInput = document.getElementById("other-city");
+      const message = document.getElementById("location-message");
+      const city = citySelect.value;
+      otherWrap.classList.toggle("hidden", city !== "other");
+      message.classList.add("hidden");
+      const location = { city, otherCity: city === "other" ? otherInput.value.trim() : "" };
+      localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(location));
+      updateFeeDisplay(currentSubtotal);
+    }
+
+    function updateFeeDisplay(subtotal = null) {
+      const location = getLocation();
+      const fee = getSelectedFee();
+      const label = location.city === "other" ? (location.otherCity || "Other city") : (location.city ? location.city.charAt(0).toUpperCase() + location.city.slice(1) : "");
+      document.getElementById("fee-city-label").textContent = label ? `(${label})` : "";
+      document.getElementById("service-fee").textContent = fee === null ? "Select a city" : formatPrice(fee);
+      if (subtotal !== null) document.getElementById("cart-subtotal").textContent = formatPrice(subtotal + (fee ?? 0));
+    }
+
+    function renderCart() {
+      let cart = getCart();
+
+      if (liveInventory.length > 0) {
+        cart = cart.filter(item => {
+          const product = liveInventory.find(p => String(p.id) === String(item.productId));
+          return product && product.active !== false && Number(item.quantity) > 0;
+        }).map(item => {
+          const product = liveInventory.find(p => String(p.id) === String(item.productId));
+          return {
+            ...item,
+            name: product.name,
+            category: product.category || "",
+            price: Number(product.price) || 0,
+            stock: Number(product.stock) || 0,
+            image: getImage(product),
+            quantity: Math.min(Number(item.quantity) || 1, Math.max(0, Number(product.stock) || 0))
+          };
+        }).filter(item => item.quantity > 0);
+
+        localStorage.setItem(CART_KEY, JSON.stringify(cart));
+      }
+
+      const validItems = cart.map(item => ({ item, product: resolveProduct(item) })).filter(entry => entry.product);
+      const totalQuantity = validItems.reduce((sum, entry) => sum + Number(entry.item.quantity || 0), 0);
+
+      document.getElementById("cart-count").textContent = totalQuantity;
+      document.getElementById("summary-count").textContent = totalQuantity;
+
+      if (validItems.length === 0) {
+        currentSubtotal = 0;
+        cartItemsElement.innerHTML = "";
+        cartContentElement.classList.add("hidden");
+        emptyCartElement.classList.remove("hidden");
+        document.getElementById("summary-subtotal").textContent = formatPrice(0);
+        const sub2 = document.getElementById("summary-subtotal-2");
+        if (sub2) sub2.textContent = formatPrice(0);
+        updateFeeDisplay(0);
+        return;
+      }
+
+      emptyCartElement.classList.add("hidden");
+      cartContentElement.classList.remove("hidden");
+
+      let subtotal = 0;
+      cartItemsElement.innerHTML = validItems.map(({ item, product }) => {
+        const quantity = Number(item.quantity);
+        const price = Number(product.price) || 0;
+        const lineTotal = price * quantity;
+        const stock = Math.max(0, Number(product.stock) || 0);
+        subtotal += lineTotal;
+
+        return `
+          <article class="py-5 sm:py-6 grid grid-cols-[76px_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_110px_110px] gap-4 sm:items-center">
+            <img src="${escapeHtml(getImage(product))}" alt="${escapeHtml(product.name)}" class="w-[76px] h-[76px] sm:hidden object-cover rounded-xl bg-gray-100" />
+
+            <div class="min-w-0 flex items-start gap-4 sm:col-span-1">
+              <img src="${escapeHtml(getImage(product))}" alt="${escapeHtml(product.name)}" class="hidden sm:block w-20 h-20 object-cover rounded-xl bg-gray-100 shrink-0" />
+              <div class="min-w-0">
+                <p class="text-[11px] uppercase tracking-wide text-gray-400">${escapeHtml(product.category || "")}</p>
+                <h3 class="font-medium text-sm sm:text-base text-gray-900 mt-1">${escapeHtml(product.name || "Product")}</h3>
+                <p class="text-sm text-gray-600 mt-1">${formatPrice(price)} each</p>
+                <button type="button" onclick="removeItem('${escapeHtml(product.id)}')" class="text-xs text-gray-400 hover:text-red-600 underline underline-offset-4 mt-3">Remove</button>
+              </div>
+            </div>
+
+            <div class="flex items-center sm:justify-center gap-2 col-start-2 sm:col-start-auto">
+              <button type="button" aria-label="Decrease quantity" onclick="changeQuantity('${escapeHtml(product.id)}', -1)" class="quantity-btn w-8 h-8 rounded-full border border-gray-300 hover:bg-gray-100">−</button>
+              <span class="w-6 text-center text-sm tabular-nums">${quantity}</span>
+              <button type="button" aria-label="Increase quantity" onclick="changeQuantity('${escapeHtml(product.id)}', 1)" ${quantity >= stock ? "disabled" : ""} class="quantity-btn w-8 h-8 rounded-full border border-gray-300 hover:bg-gray-100">+</button>
+            </div>
+
+            <div class="col-start-2 sm:col-start-auto sm:text-right text-sm font-semibold tabular-nums">${formatPrice(lineTotal)}</div>
+          </article>
+        `;
+      }).join("");
+
+      currentSubtotal = subtotal;
+      document.getElementById("summary-subtotal").textContent = formatPrice(subtotal);
+      const sub2 = document.getElementById("summary-subtotal-2");
+      if (sub2) sub2.textContent = formatPrice(subtotal);
+      updateFeeDisplay(subtotal);
+    }
+
+    const savedLocation = getLocation();
+    document.getElementById("delivery-city").value = savedLocation.city || "";
+    document.getElementById("other-city").value = savedLocation.otherCity || "";
+    document.getElementById("other-city-wrap").classList.toggle("hidden", savedLocation.city !== "other");
+    document.getElementById("delivery-city").addEventListener("change", updateLocation);
+    document.getElementById("other-city").addEventListener("input", updateLocation);
+
+    document.getElementById("clear-cart-btn").addEventListener("click", () => {
+      if (!getCart().length) return;
+      if (confirm("Remove all items from your cart?")) {
+        saveCart([]);
+        showMessage("Your cart has been cleared.");
+      }
+    });
+
+    document.getElementById("checkout-btn").addEventListener("click", () => {
+      const cart = getCart();
+      if (cart.length === 0) {
+        showMessage("Your cart is empty. Add a product before checking out.");
+        return;
+      }
+
+      const location = getLocation();
+      const message = document.getElementById("location-message");
+      if (!location.city) {
+        message.textContent = "Please select your delivery city before continuing.";
+        message.classList.remove("hidden");
+        return;
+      }
+      if (location.city === "other" && !String(location.otherCity || "").trim()) {
+        message.textContent = "Please enter your city.";
+        message.classList.remove("hidden");
+        document.getElementById("other-city").focus();
+        return;
+      }
+      window.location.href = "Checkout.html";
+    });
+
+    window.addEventListener("storage", event => {
+      if ([CART_KEY, LOCATION_STORAGE_KEY].includes(event.key)) renderCart();
+    });
+
+    loadLiveData();
+  </script>
+</body>
+</html>

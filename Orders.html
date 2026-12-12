@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orders | Zama</title>
+  <link rel="icon" type="image/png" href="Zama-logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="admin-guard.js"></script>
+  <style>
+    .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
+    body { font-family: 'Inter', sans-serif; }
+    .modal-bg {
+      background: rgba(17, 24, 39, 0.65);
+      backdrop-filter: blur(3px);
+    }
+  </style>
+</head>
+<body class="bg-white text-gray-900 antialiased min-h-screen flex flex-col">
+
+  <main class="flex-grow max-w-6xl w-full mx-auto px-6 py-10">
+    <a href="Admin.html" class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition mb-6">← Back to Admin Dashboard</a>
+
+    <!-- HEADER -->
+    <section class="flex flex-col md:flex-row md:items-end md:justify-between gap-5">
+      <div>
+        <p class="text-xs font-semibold tracking-[0.2em] uppercase text-gray-400">Store Management</p>
+        <h1 class="font-serif-display text-4xl sm:text-5xl font-semibold mt-2">Customer Orders</h1>
+        <p class="text-sm text-gray-500 mt-3">Review orders, click a product image to inspect full photos, and expand any order for supplier and delivery details.</p>
+      </div>
+      <button id="refresh-orders" type="button" class="px-5 py-2.5 rounded-full border border-gray-300 text-sm font-medium hover:bg-gray-50 transition">Refresh orders</button>
+    </section>
+
+    <!-- STATS -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
+      <div class="border border-gray-200 rounded-xl p-5 bg-white">
+        <p class="text-xs text-gray-400 uppercase tracking-wide">Total orders</p>
+        <p id="total-orders" class="text-2xl font-semibold mt-2">0</p>
+      </div>
+      <div class="border border-gray-200 rounded-xl p-5 bg-white">
+        <p class="text-xs text-gray-400 uppercase tracking-wide">Pending</p>
+        <p id="pending-orders" class="text-2xl font-semibold mt-2">0</p>
+      </div>
+      <div class="border border-gray-200 rounded-xl p-5 bg-white">
+        <p class="text-xs text-gray-400 uppercase tracking-wide">Completed</p>
+        <p id="completed-orders" class="text-2xl font-semibold mt-2">0</p>
+      </div>
+    </section>
+
+    <!-- TOOLBAR -->
+    <section class="mt-8 pb-6 border-b border-gray-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold tracking-[0.2em] uppercase text-gray-400">Order history</p>
+        <h2 class="font-serif-display text-2xl font-semibold mt-1">All orders</h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="relative w-full sm:w-72">
+          <input id="order-search" type="search" placeholder="Search customer, product, order #..." class="w-full pl-4 pr-10 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-gray-900 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-500 absolute right-3.5 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+        </div>
+
+        <select id="status-filter" class="text-sm border border-gray-300 rounded-lg px-3.5 py-2.5 bg-white text-gray-700 focus:outline-none focus:border-gray-900">
+          <option value="all">All statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="Processing">Processing</option>
+          <option value="Completed">Completed</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- ORDERS TABLE CONTAINER -->
+    <section class="mt-8 border border-gray-200 rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[920px]">
+          <thead class="bg-gray-50 border-b border-gray-200">
+            <tr class="text-left">
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Ordered Product</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Customer & Order</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Total</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Status</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400 text-right">Details</th>
+            </tr>
+          </thead>
+          <tbody id="orders-table" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
+
+      <div id="loading-orders" class="px-6 py-16 text-center">
+        <div class="mx-auto w-8 h-8 rounded-full border-2 border-gray-200 border-t-gray-900 animate-spin"></div>
+        <p class="text-sm text-gray-500 mt-3">Loading orders...</p>
+      </div>
+
+      <div id="empty-orders" class="hidden px-6 py-16 text-center">
+        <h3 class="font-serif-display text-2xl font-medium">No orders found</h3>
+        <p class="text-sm text-gray-500 mt-2">Orders placed through checkout will appear here.</p>
+      </div>
+    </section>
+
+    <p class="text-xs text-gray-400 mt-6 leading-relaxed">
+      <strong class="text-gray-600">Live Database:</strong> Orders and internal supplier sourcing info are synced directly with your Supabase online store database.
+    </p>
+  </main>
+
+  <!-- FULL PRODUCT IMAGE MODAL -->
+  <div id="image-modal" class="hidden fixed inset-0 z-50 modal-bg items-center justify-center p-4">
+    <div class="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl p-6">
+      <div class="flex items-start justify-between gap-4 pb-4 border-b border-gray-100">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">Product Photos</p>
+          <h3 id="modal-product-name" class="font-serif-display text-2xl font-semibold mt-1">Product</h3>
+          <p id="modal-product-supplier" class="text-xs text-gray-500 mt-1"></p>
+        </div>
+        <button id="close-image-modal" type="button" class="w-9 h-9 rounded-full border border-gray-200 text-gray-500 hover:bg-gray-100 transition text-xl leading-none">×</button>
+      </div>
+
+      <div class="mt-5">
+        <div class="aspect-square max-h-[55vh] w-full bg-gray-100 rounded-xl overflow-hidden flex items-center justify-center">
+          <img id="modal-main-image" src="" alt="Full product view" class="w-full h-full object-contain">
+        </div>
+        <div id="modal-thumbnails" class="grid grid-cols-4 sm:grid-cols-5 gap-3 mt-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-[#e9ecef] text-gray-700 mt-16">
+    <div class="max-w-6xl mx-auto px-6 py-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <a href="index.html" class="flex items-center pl-1 sm:pl-2" aria-label="Zama home">
+        <img src="Zama-logo.png" alt="Zama" class="h-9 w-auto object-contain mix-blend-multiply">
+      </a>
+      <div class="flex gap-6 text-sm">
+        <a href="index.html" class="hover:text-gray-900">Home</a>
+        <a href="ShopPage.html" class="hover:text-gray-900">Shop</a>
+        <a href="Admin.html" class="hover:text-gray-900">Admin</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    let allOrders = [];
+    let productsById = {};
+    const expandedOrderIds = new Set();
+
+    function money(n) {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(n) || 0);
+    }
+
+    function safe(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      }[c]));
+    }
+
+    function dateLabel(v) {
+      const d = new Date(v);
+      return Number.isNaN(d.getTime()) ? 'Date unavailable' : d.toLocaleString();
+    }
+
+    function statusBadgeClasses(status) {
+      switch (status) {
+        case 'Completed':
+          return 'bg-green-50 text-green-700 border-green-200';
+        case 'Processing':
+          return 'bg-sky-50 text-sky-700 border-sky-200';
+        case 'Cancelled':
+          return 'bg-red-50 text-red-700 border-red-200';
+        default:
+          return 'bg-amber-50 text-amber-700 border-amber-200';
+      }
+    }
+
+    function getProductInfo(item) {
+      const id = String(item.productId || item.productCode || '');
+      const live = productsById[id];
+      const images = live?.images?.length
+        ? live.images
+        : (item.image ? [item.image] : []);
+
+      return {
+        id,
+        name: item.name || live?.name || 'Product',
+        description: live?.description || item.description || 'No description provided.',
+        supplier: live?.supplier || item.supplier || '',
+        images,
+        primaryImage: images[0] || ''
+      };
+    }
+
+    function openProductImages(productId, fallbackName, fallbackImage) {
+      const live = productsById[String(productId)];
+      const images = live?.images?.length
+        ? live.images
+        : (fallbackImage ? [fallbackImage] : []);
+
+      if (!images.length) return;
+
+      const modal = document.getElementById('image-modal');
+      const mainImg = document.getElementById('modal-main-image');
+      const thumbsWrap = document.getElementById('modal-thumbnails');
+
+      document.getElementById('modal-product-name').textContent = live?.name || fallbackName || 'Product';
+      const supplierText = live?.supplier ? `Supplier: ${live.supplier}` : 'Supplier: Not specified';
+      document.getElementById('modal-product-supplier').textContent = supplierText;
+
+      mainImg.src = images[0];
+
+      if (images.length > 1) {
+        thumbsWrap.classList.remove('hidden');
+        thumbsWrap.innerHTML = images.map((src, idx) => `
+          <button type="button"
+                  data-img-src="${safe(src)}"
+                  class="aspect-square rounded-lg overflow-hidden border-2 ${idx === 0 ? 'border-gray-900' : 'border-gray-200'} bg-gray-100 hover:border-gray-600 transition">
+            <img src="${safe(src)}" alt="View ${idx + 1}" class="w-full h-full object-cover">
+          </button>
+        `).join('');
+      } else {
+        thumbsWrap.classList.add('hidden');
+        thumbsWrap.innerHTML = '';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('modal-thumbnails').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-img-src]');
+      if (!btn) return;
+      document.getElementById('modal-main-image').src = btn.dataset.imgSrc;
+      document.querySelectorAll('#modal-thumbnails button').forEach(b => {
+        b.classList.toggle('border-gray-900', b === btn);
+        b.classList.toggle('border-gray-200', b !== btn);
+      });
+    });
+
+    document.getElementById('close-image-modal').addEventListener('click', () => {
+      const modal = document.getElementById('image-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    document.getElementById('image-modal').addEventListener('click', e => {
+      if (e.target.id === 'image-modal') {
+        e.target.classList.add('hidden');
+        e.target.classList.remove('flex');
+      }
+    });
+
+    async function fetchOrders() {
+      const loadingEl = document.getElementById('loading-orders');
+      loadingEl.classList.remove('hidden');
+
+      const [ordersRes, productsRes] = await Promise.all([
+        window.zamaDb
+          .from('orders')
+          .select('*, order_items(*)')
+          .order('created_at', { ascending: false }),
+        window.zamaDb
+          .from('products')
+          .select('id, name, description, supplier, images, image_url')
+      ]);
+
+      loadingEl.classList.add('hidden');
+
+      if (!productsRes.error && Array.isArray(productsRes.data)) {
+        productsById = {};
+        productsRes.data.forEach(p => {
+          const imgs = Array.isArray(p.images) && p.images.length
+            ? p.images
+            : (p.image_url ? [p.image_url] : []);
+          productsById[String(p.id)] = {
+            id: String(p.id),
+            name: p.name || '',
+            description: p.description || '',
+            supplier: p.supplier || '',
+            images: imgs
+          };
+        });
+      }
+
+      if (ordersRes.error) {
+        console.error('Error loading orders:', ordersRes.error);
+        return;
+      }
+
+      allOrders = (ordersRes.data || []).map(row => {
+        const items = Array.isArray(row.items_json) && row.items_json.length
+          ? row.items_json
+          : (row.order_items || []).map(oi => ({
+              productId: oi.product_id,
+              productCode: oi.product_id,
+              name: oi.product_name,
+              quantity: oi.quantity,
+              unitPrice: oi.unit_price,
+              lineTotal: (Number(oi.unit_price) || 0) * (Number(oi.quantity) || 0)
+            }));
+
+        return {
+          id: String(row.id),
+          orderNumber: row.order_number || String(row.id).slice(0, 8),
+          createdAt: row.created_at,
+          status: row.status || 'Pending',
+          customerName: row.customer_name || 'Customer',
+          customerEmail: row.customer_email || '',
+          customerPhone: row.customer_phone || row.phone || '',
+          city: row.delivery_city || row.city || 'Not provided',
+          method: row.delivery_method || 'Not specified',
+          address: row.delivery_address || '',
+          suburb: row.delivery_suburb || '',
+          directions: row.delivery_directions || row.notes || '',
+          payment: row.payment_method || 'Pay on Delivery',
+          subtotal: Number(row.subtotal) || 0,
+          serviceFee: Number(row.delivery_fee) || 0,
+          total: Number(row.total_amount) || 0,
+          items
+        };
+      });
+
+      renderOrders();
+    }
+
+    function toggleOrderDetails(orderId) {
+      if (expandedOrderIds.has(orderId)) {
+        expandedOrderIds.delete(orderId);
+      } else {
+        expandedOrderIds.add(orderId);
+      }
+      renderOrders();
+    }
+
+    function renderOrders() {
+      document.getElementById('total-orders').textContent = allOrders.length;
+      document.getElementById('pending-orders').textContent = allOrders.filter(o => o.status === 'Pending').length;
+      document.getElementById('completed-orders').textContent = allOrders.filter(o => o.status === 'Completed').length;
+
+      const query = document.getElementById('order-search').value.trim().toLowerCase();
+      const status = document.getElementById('status-filter').value;
+
+      const filtered = allOrders.filter(o => {
+        const itemNames = (o.items || []).map(i => getProductInfo(i).name.toLowerCase()).join(' ');
+        const matchesQuery =
+          !query ||
+          o.customerName.toLowerCase().includes(query) ||
+          String(o.orderNumber || '').toLowerCase().includes(query) ||
+          itemNames.includes(query);
+        return matchesQuery && (status === 'all' || o.status === status);
+      });
+
+      const tbody = document.getElementById('orders-table');
+      document.getElementById('empty-orders').classList.toggle('hidden', filtered.length !== 0);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(o => {
+        const isExpanded = expandedOrderIds.has(o.id);
+        const firstItem = (o.items && o.items[0]) || null;
+        const firstProd = firstItem ? getProductInfo(firstItem) : {
+          id: '',
+          name: 'Order Items',
+          description: 'No item details saved.',
+          supplier: '',
+          images: [],
+          primaryImage: ''
+        };
+        const extraCount = Math.max(0, (o.items?.length || 0) - 1);
+        const statusValue = o.status || 'Pending';
+
+        const expandedItemsHtml = (o.items || []).map(item => {
+          const p = getProductInfo(item);
+          return `
+            <div class="flex items-start justify-between gap-4 py-3 border-b border-gray-100 last:border-b-0">
+              <div class="flex items-start gap-3 min-w-0">
+                <button type="button"
+                        onclick="event.stopPropagation(); openProductImages('${safe(p.id)}', '${safe(p.name)}', '${safe(p.primaryImage)}')"
+                        title="Click to view full images"
+                        class="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 border border-gray-200 flex-shrink-0 hover:ring-2 hover:ring-gray-900 transition">
+                  ${
+                    p.primaryImage
+                      ? `<img src="${safe(p.primaryImage)}" alt="${safe(p.name)}" class="w-full h-full object-cover">`
+                      : `<div class="w-full h-full flex items-center justify-center text-gray-300 text-xs">No img</div>`
+                  }
+                </button>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-gray-900">${safe(p.name)} <span class="text-gray-400 font-normal">× ${Number(item.quantity) || 0}</span></p>
+                  <p class="text-xs text-gray-500 mt-0.5 line-clamp-2">${safe(p.description)}</p>
+                  <p class="text-xs mt-1">
+                    <span class="text-gray-400">Supplier:</span>
+                    ${
+                      p.supplier
+                        ? `<span class="font-medium text-gray-800">${safe(p.supplier)}</span>`
+                        : `<span class="text-gray-400 italic">Not specified</span>`
+                    }
+                  </p>
+                </div>
+              </div>
+              <span class="text-sm font-medium tabular-nums shrink-0">${money(item.lineTotal)}</span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <tr onclick="toggleOrderDetails('${safe(o.id)}')" class="hover:bg-gray-50 transition cursor-pointer">
+            <td class="px-5 py-4 max-w-sm">
+              <div class="flex items-center gap-3.5">
+                <button type="button"
+                        onclick="event.stopPropagation(); openProductImages('${safe(firstProd.id)}', '${safe(firstProd.name)}', '${safe(firstProd.primaryImage)}')"
+                        title="Click to view full product images"
+                        class="relative w-14 h-14 rounded-xl overflow-hidden bg-gray-100 border border-gray-200 flex-shrink-0 group hover:ring-2 hover:ring-gray-900 transition">
+                  ${
+                    firstProd.primaryImage
+                      ? `<img src="${safe(firstProd.primaryImage)}" alt="${safe(firstProd.name)}" class="w-full h-full object-cover group-hover:scale-105 transition">`
+                      : `<div class="w-full h-full flex items-center justify-center text-gray-300 text-xs">No img</div>`
+                  }
+                  ${firstProd.images.length > 1 ? `<span class="absolute bottom-1 right-1 bg-black/75 text-white text-[9px] px-1.5 py-0.5 rounded-full">${firstProd.images.length}</span>` : ''}
+                </button>
+
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <p class="text-sm font-semibold text-gray-900 truncate">${safe(firstProd.name)}</p>
+                    ${extraCount > 0 ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 shrink-0">+${extraCount} more</span>` : ''}
+                  </div>
+                  <p class="text-xs text-gray-500 line-clamp-1 mt-0.5">${safe(firstProd.description)}</p>
+                  <p class="text-[11px] text-gray-400 mt-1">Qty: ${Number(firstItem?.quantity) || 0} · ${safe(o.city)}</p>
+                </div>
+              </div>
+            </td>
+
+            <td class="px-5 py-4">
+              <p class="text-sm font-medium text-gray-900">${safe(o.customerName)}</p>
+              <p class="text-xs text-gray-400 mt-0.5">${safe(o.orderNumber)} · ${safe(dateLabel(o.createdAt))}</p>
+            </td>
+
+            <td class="px-5 py-4">
+              <span class="text-sm font-semibold text-gray-900 tabular-nums">${money(o.total)}</span>
+            </td>
+
+            <td class="px-5 py-4" onclick="event.stopPropagation()">
+              <select aria-label="Order status"
+                      data-status-id="${safe(o.id)}"
+                      class="border rounded-full px-3 py-1.5 text-xs font-medium cursor-pointer focus:outline-none ${statusBadgeClasses(statusValue)}">
+                <option value="Pending" ${statusValue === 'Pending' ? 'selected' : ''}>Pending</option>
+                <option value="Processing" ${statusValue === 'Processing' ? 'selected' : ''}>Processing</option>
+                <option value="Completed" ${statusValue === 'Completed' ? 'selected' : ''}>Completed</option>
+                <option value="Cancelled" ${statusValue === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+              </select>
+            </td>
+
+            <td class="px-5 py-4 text-right">
+              <button type="button"
+                      onclick="event.stopPropagation(); toggleOrderDetails('${safe(o.id)}')"
+                      aria-expanded="${isExpanded}"
+                      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-900 hover:text-white hover:border-gray-900 transition">
+                <span>${isExpanded ? 'Hide' : 'Details'}</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+
+          <tr class="${isExpanded ? '' : 'hidden'} bg-gray-50/70">
+            <td colspan="5" class="px-6 py-6">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-8 bg-white border border-gray-200 rounded-xl p-5">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Customer & Delivery Details</p>
+                  <div class="space-y-1.5 text-sm text-gray-700">
+                    <p><span class="text-gray-400">Customer:</span> <strong class="font-medium text-gray-900">${safe(o.customerName)}</strong></p>
+                    ${o.customerEmail ? `<p><span class="text-gray-400">Email:</span> ${safe(o.customerEmail)}</p>` : ''}
+                    <p><span class="text-gray-400">Phone:</span> ${safe(o.customerPhone)}</p>
+                    <p class="pt-2"><span class="text-gray-400">Delivery Method:</span> ${safe(o.method)}</p>
+                    <p><span class="text-gray-400">City:</span> ${safe(o.city)}</p>
+                    ${o.address && o.address !== o.method ? `<p><span class="text-gray-400">Address:</span> ${safe(o.address)}</p>` : ''}
+                    ${o.suburb ? `<p><span class="text-gray-400">Suburb / Area:</span> ${safe(o.suburb)}</p>` : ''}
+                    ${o.directions ? `<p><span class="text-gray-400">Directions:</span> ${safe(o.directions)}</p>` : ''}
+                    <p class="pt-2"><span class="text-gray-400">Payment:</span> ${safe(o.payment)}</p>
+                  </div>
+                </div>
+
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">Ordered Items & Suppliers</p>
+                  <div>${expandedItemsHtml || '<p class="text-sm text-gray-400">No item details saved.</p>'}</div>
+
+                  <div class="space-y-2 pt-4 mt-2 border-t border-gray-200 text-sm">
+                    <div class="flex justify-between"><span class="text-gray-500">Subtotal</span><span>${money(o.subtotal)}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">Service fee (${safe(o.city)})</span><span>${money(o.serviceFee)}</span></div>
+                    <div class="flex justify-between border-t border-gray-200 pt-2.5 font-semibold text-base"><span>Total</span><span>${money(o.total)}</span></div>
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('orders-table').addEventListener('change', async e => {
+      const id = e.target.dataset.statusId;
+      if (!id) return;
+      const newStatus = e.target.value;
+      const { error } = await window.zamaDb.from('orders').update({ status: newStatus }).eq('id', id);
+      if (!error) {
+        const order = allOrders.find(o => String(o.id) === String(id));
+        if (order) order.status = newStatus;
+        renderOrders();
+      }
+    });
+
+    document.getElementById('refresh-orders').addEventListener('click', fetchOrders);
+    document.getElementById('order-search').addEventListener('input', renderOrders);
+    document.getElementById('status-filter').addEventListener('change', renderOrders);
+
+    fetchOrders();
+  </script>
+</body>
+</html>

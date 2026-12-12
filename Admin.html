@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin | Zama</title>
+  <link rel="icon" type="image/png" href="Zama-logo.png" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="admin-guard.js"></script>
+
+  <style>
+    .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+
+<body class="bg-white text-gray-900 antialiased min-h-screen flex flex-col">
+  <main class="flex-grow max-w-6xl w-full mx-auto px-6 py-10">
+    <!-- PAGE INTRO -->
+    <section class="flex flex-col md:flex-row md:items-end md:justify-between gap-5">
+      <div>
+        <div class="mb-3">
+          <a href="index.html" class="inline-flex items-center" aria-label="Zama home">
+            <img src="Zama-logo.png" alt="Zama" class="h-9 w-auto object-contain">
+          </a>
+        </div>
+        <p class="text-xs font-semibold tracking-[0.2em] uppercase text-gray-400">Store Management</p>
+        <h1 class="font-serif-display text-4xl font-semibold text-gray-900 mt-2">Admin Dashboard</h1>
+        <p class="text-sm text-gray-500 mt-2 max-w-xl">Manage your Zama store, keep track of orders, review customer feedback and set delivery service fees.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center gap-2 text-xs font-medium text-gray-500 bg-gray-50 border border-gray-200 rounded-full px-4 py-2.5">
+          <span class="w-2 h-2 rounded-full bg-green-500"></span> Online database connected
+        </span>
+        <button id="sign-out-btn" type="button" class="text-xs font-medium text-gray-600 hover:text-gray-900 underline underline-offset-4">Sign out</button>
+      </div>
+    </section>
+
+    <!-- OVERVIEW -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
+      <div class="border border-gray-200 rounded-xl p-5 bg-white">
+        <p class="text-xs text-gray-400 uppercase tracking-wide">Products in Inventory</p>
+        <p id="product-count" class="text-2xl font-semibold mt-2">—</p>
+        <p class="text-xs text-gray-400 mt-1">From Zama online database</p>
+      </div>
+      <div class="border border-gray-200 rounded-xl p-5 bg-white">
+        <p class="text-xs text-gray-400 uppercase tracking-wide">Orders Received</p>
+        <p id="order-count" class="text-2xl font-semibold mt-2">—</p>
+        <p class="text-xs text-gray-400 mt-1">All customer orders</p>
+      </div>
+      <div class="border border-gray-200 rounded-xl p-5 bg-white">
+        <p class="text-xs text-gray-400 uppercase tracking-wide">Default Service Fee</p>
+        <p id="fee-summary" class="text-2xl font-semibold mt-2">$5.00</p>
+        <p class="text-xs text-gray-400 mt-1">Starting fee for each location</p>
+      </div>
+    </section>
+
+    <!-- MANAGEMENT LINKS -->
+    <section class="mt-10">
+      <div class="mb-5">
+        <p class="text-xs font-semibold tracking-[0.2em] uppercase text-gray-400">Manage your store</p>
+        <h2 class="font-serif-display text-2xl font-semibold mt-2">Store tools</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <a href="ZamaInventory.html" class="group border border-gray-200 rounded-2xl p-6 hover:border-gray-400 hover:shadow-md transition flex flex-col justify-between">
+          <div>
+            <div class="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center text-gray-800 mb-5">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 7.5h16.5M6 3.75h12A1.5 1.5 0 0119.5 5.25v13.5a1.5 1.5 0 01-1.5 1.5H6a1.5 1.5 0 01-1.5-1.5V5.25A1.5 1.5 0 016 3.75zM8 11.25h8M8 15h5" /></svg>
+            </div>
+            <h3 class="font-serif-display text-2xl font-semibold">Inventory Management</h3>
+            <p class="text-sm text-gray-500 leading-relaxed mt-2">Add products, update prices, manage stock levels and control which products appear in your shop.</p>
+          </div>
+          <span class="inline-flex items-center gap-2 text-sm font-medium text-gray-900 mt-5">Open inventory <span class="transition group-hover:translate-x-1">→</span></span>
+        </a>
+
+        <a href="Orders.html" class="group border border-gray-200 rounded-2xl p-6 hover:border-gray-400 hover:shadow-md transition flex flex-col justify-between">
+          <div>
+            <div class="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center text-gray-800 mb-5">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M8 6.75h12M8 12h12M8 17.25h12M4.5 6.75h.008v.008H4.5V6.75zm0 5.25h.008v.008H4.5V12zm0 5.25h.008v.008H4.5v-.008z" /></svg>
+            </div>
+            <h3 class="font-serif-display text-2xl font-semibold">Manage Orders</h3>
+            <p class="text-sm text-gray-500 leading-relaxed mt-2">Review customer orders, check delivery locations, view totals and update order statuses.</p>
+          </div>
+          <span class="inline-flex items-center gap-2 text-sm font-medium text-gray-900 mt-5">View orders <span class="transition group-hover:translate-x-1">→</span></span>
+        </a>
+
+        <a href="Feedback.html" class="group border border-gray-200 rounded-2xl p-6 hover:border-gray-400 hover:shadow-md transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center text-gray-800">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" /></svg>
+              </div>
+              <span id="feedback-badge" class="hidden text-xs font-medium bg-gray-100 text-gray-700 px-3 py-1 rounded-full">0 messages</span>
+            </div>
+            <h3 class="font-serif-display text-2xl font-semibold">Customer Feedback</h3>
+            <p class="text-sm text-gray-500 leading-relaxed mt-2">Read suggestions, questions and anonymous feedback submitted through Contact Us.</p>
+          </div>
+          <span class="inline-flex items-center gap-2 text-sm font-medium text-gray-900 mt-5">View feedback <span class="transition group-hover:translate-x-1">→</span></span>
+        </a>
+      </div>
+    </section>
+
+    <!-- CITY SERVICE FEES -->
+    <section class="mt-10 border border-gray-200 rounded-2xl overflow-hidden">
+      <div class="px-6 py-5 border-b border-gray-200">
+        <p class="text-xs font-semibold tracking-[0.2em] uppercase text-gray-400">Delivery pricing</p>
+        <h2 class="font-serif-display text-2xl font-semibold mt-2">City service fees</h2>
+        <p class="text-sm text-gray-500 mt-2 max-w-2xl">Set the service fee customers pay based on their selected delivery location. The matching fee will be applied to their cart.</p>
+      </div>
+
+      <form id="fees-form" class="p-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label for="fee-mutare" class="block text-sm font-medium text-gray-700 mb-2">Mutare</label>
+            <div class="relative"><span class="absolute left-3.5 top-2.5 text-sm text-gray-400">$</span><input id="fee-mutare" type="number" min="0" step="0.01" required class="w-full border border-gray-300 rounded-lg pl-8 pr-4 py-2.5 text-sm focus:outline-none focus:border-gray-900" /></div>
+          </div>
+          <div>
+            <label for="fee-harare" class="block text-sm font-medium text-gray-700 mb-2">Harare</label>
+            <div class="relative"><span class="absolute left-3.5 top-2.5 text-sm text-gray-400">$</span><input id="fee-harare" type="number" min="0" step="0.01" required class="w-full border border-gray-300 rounded-lg pl-8 pr-4 py-2.5 text-sm focus:outline-none focus:border-gray-900" /></div>
+          </div>
+          <div>
+            <label for="fee-bulawayo" class="block text-sm font-medium text-gray-700 mb-2">Bulawayo</label>
+            <div class="relative"><span class="absolute left-3.5 top-2.5 text-sm text-gray-400">$</span><input id="fee-bulawayo" type="number" min="0" step="0.01" required class="w-full border border-gray-300 rounded-lg pl-8 pr-4 py-2.5 text-sm focus:outline-none focus:border-gray-900" /></div>
+          </div>
+          <div>
+            <label for="fee-other" class="block text-sm font-medium text-gray-700 mb-2">Other cities</label>
+            <div class="relative"><span class="absolute left-3.5 top-2.5 text-sm text-gray-400">$</span><input id="fee-other" type="number" min="0" step="0.01" required class="w-full border border-gray-300 rounded-lg pl-8 pr-4 py-2.5 text-sm focus:outline-none focus:border-gray-900" /></div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <p class="text-xs text-gray-400">Prices are in USD. Changes are saved to your online database.</p>
+          <div class="flex items-center gap-3">
+            <button type="button" id="reset-fees" class="px-5 py-2.5 rounded-full border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 transition">Reset to $5</button>
+            <button type="submit" class="px-5 py-2.5 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition shadow-sm">Save service fees</button>
+          </div>
+        </div>
+        <p id="save-message" role="status" class="hidden text-sm text-green-700 mt-4"></p>
+      </form>
+    </section>
+
+    <!-- STORAGE NOTE -->
+    <div class="mt-6 rounded-xl bg-gray-50 border border-gray-200 px-5 py-4">
+      <p class="text-xs text-gray-500 leading-relaxed"><strong class="text-gray-700">Live Database:</strong> These settings are saved directly to Supabase and apply immediately for all shoppers across every device.</p>
+    </div>
+  </main>
+
+  <footer class="bg-[#e9ecef] text-gray-700 mt-16">
+    <div class="max-w-6xl mx-auto px-6 py-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <a href="index.html" class="flex items-center pl-1 sm:pl-2" aria-label="Zama home">
+        <img src="Zama-logo.png" alt="Zama" class="h-9 w-auto object-contain mix-blend-multiply">
+      </a>
+      <div class="flex gap-6 text-sm">
+        <a href="index.html" class="hover:text-gray-900">Home</a>
+        <a href="ShopPage.html" class="hover:text-gray-900">Shop</a>
+        <a href="ContactUs.html" class="hover:text-gray-900">Contact Us</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const DEFAULT_FEES = { mutare: 5, harare: 5, bulawayo: 5, other: 5 };
+    const CITY_DB_NAMES = { mutare: 'Mutare', harare: 'Harare', bulawayo: 'Bulawayo', other: 'Other' };
+
+    const feeInputs = {
+      mutare: document.getElementById('fee-mutare'),
+      harare: document.getElementById('fee-harare'),
+      bulawayo: document.getElementById('fee-bulawayo'),
+      other: document.getElementById('fee-other')
+    };
+
+    function renderFeeValues(fees) {
+      Object.keys(feeInputs).forEach(city => {
+        const amount = Number(fees[city]);
+        feeInputs[city].value = Number.isFinite(amount) && amount >= 0 ? amount : DEFAULT_FEES[city];
+      });
+      const values = Object.values(fees).map(Number).filter(value => Number.isFinite(value) && value >= 0);
+      const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 5;
+      document.getElementById('fee-summary').textContent = '$' + average.toFixed(2);
+    }
+
+    async function loadDashboard() {
+      const [prodRes, orderRes, feeRes, feedbackRes] = await Promise.all([
+        window.zamaDb.from('products').select('id', { count: 'exact', head: true }),
+        window.zamaDb.from('orders').select('id', { count: 'exact', head: true }),
+        window.zamaDb.from('delivery_fees').select('*'),
+        window.zamaDb.from('feedback').select('id', { count: 'exact', head: true })
+      ]);
+
+      document.getElementById('product-count').textContent = prodRes.count ?? '0';
+      document.getElementById('order-count').textContent = orderRes.count ?? '0';
+
+      if (!feedbackRes.error && typeof feedbackRes.count === 'number') {
+        const badge = document.getElementById('feedback-badge');
+        badge.textContent = `${feedbackRes.count} message${feedbackRes.count === 1 ? '' : 's'}`;
+        badge.classList.remove('hidden');
+      }
+
+      const fees = { ...DEFAULT_FEES };
+      if (!feeRes.error && Array.isArray(feeRes.data)) {
+        feeRes.data.forEach(row => {
+          const key = String(row.city || '').trim().toLowerCase();
+          if (Object.prototype.hasOwnProperty.call(fees, key)) {
+            fees[key] = Number(row.fee) || 0;
+          }
+        });
+      }
+      renderFeeValues(fees);
+    }
+
+    async function saveFeesToDb(fees) {
+      const rows = Object.entries(fees).map(([key, fee]) => ({
+        city: CITY_DB_NAMES[key],
+        fee: Math.round(Number(fee) * 100) / 100
+      }));
+
+      const { error } = await window.zamaDb
+        .from('delivery_fees')
+        .upsert(rows, { onConflict: 'city' });
+
+      return !error;
+    }
+
+    document.getElementById('fees-form').addEventListener('submit', async function(event) {
+      event.preventDefault();
+      const fees = {};
+      for (const [city, input] of Object.entries(feeInputs)) {
+        const value = Number(input.value);
+        if (input.value.trim() === '' || !Number.isFinite(value) || value < 0) {
+          input.focus();
+          return;
+        }
+        fees[city] = Math.round(value * 100) / 100;
+      }
+
+      const ok = await saveFeesToDb(fees);
+      if (ok) {
+        renderFeeValues(fees);
+        const message = document.getElementById('save-message');
+        message.textContent = 'Your city service fees have been saved to the online database.';
+        message.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('reset-fees').addEventListener('click', async function() {
+      const ok = await saveFeesToDb(DEFAULT_FEES);
+      if (ok) {
+        renderFeeValues(DEFAULT_FEES);
+        const message = document.getElementById('save-message');
+        message.textContent = 'All city service fees have been reset to $5.00.';
+        message.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('sign-out-btn').addEventListener('click', async () => {
+      await window.zamaDb.auth.signOut();
+      sessionStorage.removeItem('zama_admin_logged_in');
+      window.location.replace('AdminLogin.html');
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>

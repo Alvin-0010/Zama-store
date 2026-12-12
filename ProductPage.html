@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Product | Zama</title>
+<script src="https://cdn.tailwindcss.com"></script><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<style>body{font-family:Inter,sans-serif}.font-serif-display{font-family:'Playfair Display',Georgia,serif}</style></head>
+<body class="bg-white text-gray-900 antialiased min-h-screen">
+<header class="sticky top-0 z-50 w-full px-4 pt-3 pb-3 bg-white/95 backdrop-blur-md"><div class="max-w-6xl mx-auto"><nav class="bg-white border border-gray-100 rounded-full px-5 sm:px-6 py-3.5 shadow-md flex items-center justify-between">
+<a href="index.html" aria-label="Zama home"><img src="Zama-logo.png" alt="Zama" class="h-9 w-auto"></a><div class="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600"><a href="index.html">Home</a><a href="ShopPage.html">Shop</a><a href="ContactUs.html">Contact Us</a></div><a href="Cart.html" class="flex items-center gap-2 text-sm font-medium" aria-label="Shopping cart">Cart <span id="cart-count" class="min-w-5 h-5 px-1 rounded-full bg-sky-200 text-sky-950 text-[10px] flex items-center justify-center">0</span></a>
+</nav></div></header>
+<main class="max-w-6xl mx-auto px-6 py-10 sm:py-14"><a href="ShopPage.html" class="text-sm text-gray-500 hover:text-black">← Back to shop</a><div id="product-detail" class="mt-7"></div><div id="not-found" class="hidden border border-gray-200 rounded-2xl p-12 text-center"><h1 class="font-serif-display text-3xl">Product not found</h1><p class="text-sm text-gray-500 mt-2">This product may have been removed or is no longer available.</p><a href="ShopPage.html" class="inline-flex mt-6 px-6 py-3 rounded-full bg-gray-900 text-white text-sm">Return to shop</a></div></main>
+<script>
+const CART_KEY='zama_cart_v1';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
+function read(key,fallback){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v??fallback}catch(e){return fallback}}
+let product=null;
+function updateCount(){const cart=read(CART_KEY,[]);document.getElementById('cart-count').textContent=Array.isArray(cart)?cart.reduce((n,i)=>n+(Number(i.quantity)||0),0):0}
+function addToCart(){if(!product||Number(product.stock)<=0)return;const cart=read(CART_KEY,[]);const found=cart.find(i=>String(i.productId)===String(product.id));if(found){if(found.quantity<Number(product.stock))found.quantity++}else cart.push({productId:product.id,quantity:1});localStorage.setItem(CART_KEY,JSON.stringify(cart));updateCount();const msg=document.getElementById('added-message');msg.classList.remove('hidden');setTimeout(()=>msg.classList.add('hidden'),2200)}
+async function initProduct(){
+  const id=new URLSearchParams(location.search).get('id');
+  if(!id){document.getElementById('not-found').classList.remove('hidden');return;}
+  const {data,error}=await window.zamaDb.from('products').select('*').eq('id',id).maybeSingle();
+  if(error||!data||data.active===false){document.getElementById('not-found').classList.remove('hidden');return;}
+  product={...data,images:Array.isArray(data.images)&&data.images.length?data.images:(data.image_url?[data.image_url]:[''])};
+  const imgs=product.images;
+  document.getElementById('product-detail').innerHTML=`<div class="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16"><section><div class="aspect-square rounded-2xl bg-gray-100 overflow-hidden"><img id="main-image" src="${esc(imgs[0])}" alt="${esc(product.name)}" class="w-full h-full object-contain"></div><div class="grid grid-cols-4 gap-3 mt-3">${imgs.map((img,i)=>`<button type="button" class="aspect-square rounded-xl overflow-hidden border ${i===0?'border-gray-900':'border-gray-200'}" onclick="selectImage(${i})"><img src="${esc(img)}" alt="${esc(product.name)} view ${i+1}" class="w-full h-full object-cover"></button>`).join('')}</div></section><section class="md:py-5"><p class="text-xs uppercase tracking-[.2em] text-gray-400">${esc(product.category||'Zama collection')}</p><h1 class="font-serif-display text-4xl sm:text-5xl font-semibold mt-3">${esc(product.name)}</h1><p class="text-xl font-medium mt-5">${money(product.price)}</p><p class="text-sm text-gray-500 mt-5 leading-7 whitespace-pre-line">${esc(product.description||'Contact us for more information about this product.')}</p><p class="text-xs text-gray-400 mt-6">Product ID: <span class="font-medium text-gray-600">${esc(product.id)}</span></p><p class="text-xs mt-3 ${Number(product.stock)>0?'text-emerald-700':'text-red-600'}">${Number(product.stock)>0?'In stock':'Currently out of stock'}</p><button type="button" onclick="addToCart()" ${Number(product.stock)<=0?'disabled':''} class="mt-7 px-8 py-3.5 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 disabled:opacity-40">Add to cart</button><p id="added-message" class="hidden text-sm text-emerald-700 mt-3">Added to your cart.</p></section></div>`;
+  window.selectImage=i=>{document.getElementById('main-image').src=imgs[i];document.querySelectorAll('#product-detail section button').forEach((b,n)=>b.classList.toggle('border-gray-900',n===i))};
+}
+initProduct();updateCount();window.addEventListener('storage',e=>{if(e.key===CART_KEY)updateCount()});
+</script></body></html>

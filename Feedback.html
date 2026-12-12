@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Feedback | Zama</title>
+  <link rel="icon" type="image/png" href="Zama-logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="admin-guard.js"></script>
+  <style>
+    .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-white text-gray-900 antialiased min-h-screen flex flex-col">
+
+  <main class="flex-grow max-w-6xl w-full mx-auto px-6 py-10">
+    <a href="Admin.html" class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition mb-6">← Back to Admin Dashboard</a>
+
+    <!-- HEADER -->
+    <section class="flex flex-col md:flex-row md:items-end md:justify-between gap-5">
+      <div>
+        <p class="text-xs font-semibold tracking-[0.2em] uppercase text-gray-400">Store Management</p>
+        <h1 class="font-serif-display text-4xl sm:text-5xl font-semibold mt-2">Customer Feedback</h1>
+        <p class="text-sm text-gray-500 mt-3">Messages, suggestions and questions submitted by customers on your Contact Us page.</p>
+      </div>
+      <button id="refresh-feedback" type="button" class="px-5 py-2.5 rounded-full border border-gray-300 text-sm font-medium hover:bg-gray-50 transition">Refresh feedback</button>
+    </section>
+
+    <!-- STATS -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
+      <div class="border border-gray-200 rounded-xl p-5 bg-white">
+        <p class="text-xs text-gray-400 uppercase tracking-wide">Total Messages</p>
+        <p id="total-feedback" class="text-2xl font-semibold mt-2">0</p>
+      </div>
+      <div class="border border-gray-200 rounded-xl p-5 bg-white">
+        <p class="text-xs text-gray-400 uppercase tracking-wide">Unread</p>
+        <p id="unread-feedback" class="text-2xl font-semibold mt-2">0</p>
+      </div>
+      <div class="border border-gray-200 rounded-xl p-5 bg-white">
+        <p class="text-xs text-gray-400 uppercase tracking-wide">Anonymous Submissions</p>
+        <p id="anon-feedback" class="text-2xl font-semibold mt-2">0</p>
+      </div>
+    </section>
+
+    <!-- TOOLBAR -->
+    <section class="mt-8 pb-6 border-b border-gray-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold tracking-[0.2em] uppercase text-gray-400">Inbox</p>
+        <h2 class="font-serif-display text-2xl font-semibold mt-1">All feedback</h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="relative w-full sm:w-72">
+          <input id="feedback-search" type="search" placeholder="Search name, subject or message..." class="w-full pl-4 pr-10 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-gray-900 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-500 absolute right-3.5 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+        </div>
+
+        <select id="read-filter" class="text-sm border border-gray-300 rounded-lg px-3.5 py-2.5 bg-white text-gray-700 focus:outline-none focus:border-gray-900">
+          <option value="all">All messages</option>
+          <option value="unread">Unread</option>
+          <option value="read">Read</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- FEEDBACK TABLE CONTAINER -->
+    <section class="mt-8 border border-gray-200 rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[850px]">
+          <thead class="bg-gray-50 border-b border-gray-200">
+            <tr class="text-left">
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">From</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Subject & Feedback</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Received</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Status</th>
+              <th class="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-400 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="feedback-table" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
+
+      <div id="loading-feedback" class="px-6 py-16 text-center">
+        <div class="mx-auto w-8 h-8 rounded-full border-2 border-gray-200 border-t-gray-900 animate-spin"></div>
+        <p class="text-sm text-gray-500 mt-3">Loading feedback...</p>
+      </div>
+
+      <div id="empty-feedback" class="hidden px-6 py-16 text-center">
+        <h3 class="font-serif-display text-2xl font-medium">No feedback yet</h3>
+        <p class="text-sm text-gray-500 mt-2">Messages submitted through Contact Us will appear here automatically.</p>
+      </div>
+    </section>
+
+    <p class="text-xs text-gray-400 mt-6 leading-relaxed">
+      <strong class="text-gray-600">Live Database:</strong> Feedback is synced directly with your Supabase online store database.
+    </p>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-[#e9ecef] text-gray-700 mt-16">
+    <div class="max-w-6xl mx-auto px-6 py-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <a href="index.html" class="flex items-center pl-1 sm:pl-2" aria-label="Zama home">
+        <img src="Zama-logo.png" alt="Zama" class="h-9 w-auto object-contain mix-blend-multiply">
+      </a>
+      <div class="flex gap-6 text-sm">
+        <a href="index.html" class="hover:text-gray-900">Home</a>
+        <a href="ShopPage.html" class="hover:text-gray-900">Shop</a>
+        <a href="Admin.html" class="hover:text-gray-900">Admin</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    let allFeedback = [];
+    const expandedIds = new Set();
+
+    function safe(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      }[c]));
+    }
+
+    function dateLabel(v) {
+      const d = new Date(v);
+      return Number.isNaN(d.getTime()) ? 'Date unavailable' : d.toLocaleString();
+    }
+
+    async function fetchFeedback() {
+      const loadingEl = document.getElementById('loading-feedback');
+      loadingEl.classList.remove('hidden');
+
+      const { data, error } = await window.zamaDb
+        .from('feedback')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      loadingEl.classList.add('hidden');
+
+      if (error) {
+        console.error('Error loading feedback:', error);
+        return;
+      }
+
+      allFeedback = (data || []).map(row => ({
+        id: String(row.id),
+        name: row.name || 'Anonymous',
+        email: row.email || '',
+        subject: row.subject || 'General Feedback',
+        message: row.message || '',
+        isRead: Boolean(row.is_read),
+        createdAt: row.created_at
+      }));
+
+      renderFeedback();
+    }
+
+    function toggleExpand(id) {
+      if (expandedIds.has(id)) {
+        expandedIds.delete(id);
+      } else {
+        expandedIds.add(id);
+      }
+      renderFeedback();
+    }
+
+    async function toggleRead(id) {
+      const item = allFeedback.find(f => f.id === id);
+      if (!item) return;
+
+      const nextRead = !item.isRead;
+      const { error } = await window.zamaDb
+        .from('feedback')
+        .update({ is_read: nextRead })
+        .eq('id', id);
+
+      if (!error) {
+        item.isRead = nextRead;
+        renderFeedback();
+      }
+    }
+
+    async function deleteFeedback(id) {
+      if (!confirm('Delete this feedback message?')) return;
+
+      const { error } = await window.zamaDb
+        .from('feedback')
+        .delete()
+        .eq('id', id);
+
+      if (!error) {
+        allFeedback = allFeedback.filter(f => f.id !== id);
+        expandedIds.delete(id);
+        renderFeedback();
+      }
+    }
+
+    function renderFeedback() {
+      document.getElementById('total-feedback').textContent = allFeedback.length;
+      document.getElementById('unread-feedback').textContent = allFeedback.filter(f => !f.isRead).length;
+      document.getElementById('anon-feedback').textContent = allFeedback.filter(f => f.name.toLowerCase() === 'anonymous').length;
+
+      const query = document.getElementById('feedback-search').value.trim().toLowerCase();
+      const filter = document.getElementById('read-filter').value;
+
+      const filtered = allFeedback.filter(f => {
+        const matchesQuery =
+          !query ||
+          f.name.toLowerCase().includes(query) ||
+          f.email.toLowerCase().includes(query) ||
+          f.subject.toLowerCase().includes(query) ||
+          f.message.toLowerCase().includes(query);
+
+        const matchesRead =
+          filter === 'all' ||
+          (filter === 'unread' && !f.isRead) ||
+          (filter === 'read' && f.isRead);
+
+        return matchesQuery && matchesRead;
+      });
+
+      const tbody = document.getElementById('feedback-table');
+      document.getElementById('empty-feedback').classList.toggle('hidden', filtered.length !== 0);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(f => {
+        const isExpanded = expandedIds.has(f.id);
+        const badge = f.isRead
+          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 text-xs font-medium">Read</span>`
+          : `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-medium">New</span>`;
+
+        return `
+          <tr onclick="toggleExpand('${safe(f.id)}')" class="hover:bg-gray-50 transition cursor-pointer ${f.isRead ? '' : 'bg-sky-50/20'}">
+            <td class="px-5 py-4">
+              <p class="text-sm font-medium text-gray-900">${safe(f.name)}</p>
+              ${f.email ? `<p class="text-xs text-gray-500 mt-0.5">${safe(f.email)}</p>` : `<p class="text-xs text-gray-400 italic mt-0.5">No email provided</p>`}
+            </td>
+
+            <td class="px-5 py-4 max-w-md">
+              <p class="text-sm font-semibold text-gray-900 truncate">${safe(f.subject)}</p>
+              <p class="text-xs text-gray-500 line-clamp-1 mt-0.5">${safe(f.message)}</p>
+            </td>
+
+            <td class="px-5 py-4">
+              <span class="text-xs text-gray-500">${safe(dateLabel(f.createdAt))}</span>
+            </td>
+
+            <td class="px-5 py-4">
+              ${badge}
+            </td>
+
+            <td class="px-5 py-4 text-right" onclick="event.stopPropagation()">
+              <div class="inline-flex items-center gap-2">
+                <button type="button"
+                        onclick="toggleExpand('${safe(f.id)}')"
+                        class="px-3 py-1.5 rounded-full border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-900 hover:text-white hover:border-gray-900 transition">
+                  ${isExpanded ? 'Hide' : 'Read'}
+                </button>
+                <button type="button"
+                        onclick="toggleRead('${safe(f.id)}')"
+                        class="px-3 py-1.5 rounded-full border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-100 transition">
+                  ${f.isRead ? 'Mark unread' : 'Mark read'}
+                </button>
+                <button type="button"
+                        onclick="deleteFeedback('${safe(f.id)}')"
+                        class="px-3 py-1.5 rounded-full border border-red-200 text-xs font-medium text-red-600 hover:bg-red-50 transition">
+                  Delete
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <tr class="${isExpanded ? '' : 'hidden'} bg-gray-50/70">
+            <td colspan="5" class="px-6 py-5">
+              <div class="bg-white border border-gray-200 rounded-xl p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-gray-100">
+                  <div>
+                    <p class="text-xs uppercase tracking-wide text-gray-400">Subject</p>
+                    <h3 class="font-serif-display text-xl font-semibold text-gray-900 mt-0.5">${safe(f.subject)}</h3>
+                  </div>
+                  <div class="text-xs text-gray-500">
+                    From <strong class="text-gray-800">${safe(f.name)}</strong>
+                    ${f.email ? `(<a href="mailto:${safe(f.email)}" class="text-sky-700 hover:underline">${safe(f.email)}</a>)` : ''}
+                    · ${safe(dateLabel(f.createdAt))}
+                  </div>
+                </div>
+                <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-line mt-4">${safe(f.message)}</p>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('refresh-feedback').addEventListener('click', fetchFeedback);
+    document.getElementById('feedback-search').addEventListener('input', renderFeedback);
+    document.getElementById('read-filter').addEventListener('change', renderFeedback);
+
+    fetchFeedback();
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+Failed to load resource: net::ERR_FILE_NOT_FOUND
+(index):64 cdn.tailwindcss.com should not be used in production. To use Tailwind CSS in production, install it as a PostCSS plugin or use the Tailwind CLI: https://tailwindcss.com/docs/installation
+ZamaInventory.html:381 Uncaught (in promise) TypeError: Cannot read properties of undefined (reading 'from')
+    at fetchProducts (ZamaInventory.html:381:10)
+    at ZamaInventory.html:809:5
+3ZamaInventory.html:737 Uncaught (in promise) TypeError: Cannot read properties of undefined (reading 'from')
+    at HTMLFormElement.<anonymous> (Za
+
+maInventory.html:737:12)
+
+
+
+
+
+
+(index):64 cdn.tailwindcss.com should not be used in production. To use Tailwind CSS in production, install it as a PostCSS plugin or use the Tailwind CLI: https://tailwindcss.com/docs/installation
+supabase-js@2:13 
+ GET https://dfnwsbihkewflahzbtfk.supabase.co/rest/v1/products?select=*&order=created_at.desc 401 (Unauthorized)
+ZamaInventory.html:386 Supabase error loading products: 
+{code: '42501', details: null, hint: 'Grant the required privileges to the current role with: GRANT SELECT ON public.products TO anon;', message: 'permission denied for table products'}
